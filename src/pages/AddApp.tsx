@@ -41,8 +41,8 @@ function ProgramRow({ exe, folder, chosen, onPick }: { exe: ExeFile; folder: str
       <button type="button" role="radio" aria-checked={chosen} class="pick-row" onClick={onPick}>
         <AppIcon path={exe.path} name={exe.description ?? fileName(exe.path)} size={32} />
         <span class="pick-text">
-          <strong class="truncate">{exe.description ?? fileName(exe.path)}</strong>
-          <span class="muted mono small truncate">{relativeTo(exe.path, folder)}</span>
+          <strong class="wrap">{exe.description ?? fileName(exe.path)}</strong>
+          <span class="muted mono small wrap">{relativeTo(exe.path, folder)}</span>
         </span>
         {exe.gui === false ? <span class="badge">{t('add.program.console')}</span> : null}
         <span class="radio-dot" aria-hidden="true" />
@@ -316,8 +316,8 @@ export function AddApp() {
                       <li key={s.name} class="pick-row is-static">
                         <Checkbox checked={on} onChange={(v) => setPicked(v ? [...picked, s] : picked.filter((p) => p.name !== s.name))} label={t('add.services.pickNamed', { name: s.display })} hideLabel />
                         <span class="pick-text">
-                          <strong class="truncate">{s.display}</strong>
-                          <span class="muted small truncate">
+                          <strong class="wrap">{s.display}</strong>
+                          <span class="muted small wrap">
                             <span class="mono">{s.name}</span>
                             {s.startType === 'automatic' ? ` · ${t('add.services.startsWithWindows')}` : ''}
                           </span>

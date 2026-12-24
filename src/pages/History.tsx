@@ -24,7 +24,7 @@ function Items({ icon, title, items, tone }: { icon: string; title: string; item
         {items.map((name, i) => (
           <li key={`${name}-${i}`}>
             <Icon name={icon} size={14} class={tone ?? 'muted'} />
-            <span class="truncate">{name}</span>
+            <span class="wrap">{name}</span>
           </li>
         ))}
       </ul>

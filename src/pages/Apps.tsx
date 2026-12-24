@@ -34,8 +34,8 @@ function AppCard({ app }: { app: App }) {
       <button type="button" class="app-card-main" onClick={() => showApp(app.id)}>
         <AppIcon path={app.program} name={app.name} size={44} />
         <span class="app-card-text">
-          <strong class="app-card-name truncate">{app.name}</strong>
-          <span class="muted truncate">{parts.join(' · ')}</span>
+          <strong class="app-card-name wrap">{app.name}</strong>
+          <span class="muted wrap">{parts.join(' · ')}</span>
         </span>
         <PhaseBadge phase={phase} />
         <Icon name="chevronRight" size={18} class="muted" />

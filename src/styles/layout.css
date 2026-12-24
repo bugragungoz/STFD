@@ -62,8 +62,10 @@
 .inline-form { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .truncate { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Names and paths are shown whole: they wrap, never end in "...". */
+.wrap { min-width: 0; overflow-wrap: anywhere; }
 .path { font-size: 12.5px; overflow-wrap: anywhere; padding: 8px 10px; background: var(--code-bg); border-radius: var(--radius-xs); }
-.path-tail { max-width: 46%; }
+.path-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .row-icon { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---- App icon (added) ---- */
@@ -126,7 +128,7 @@ button.pick-row:hover { background: var(--surface-2); }
 .detail-head { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .detail-title { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px; }
 .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.plain-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.plain-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
 .plain-list > .plain-row:first-child { border-top: 0; }
 .rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .rule-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
@@ -193,7 +195,6 @@ button.status-item:hover { color: var(--ink); background: var(--surface-2); }
 @media (max-width: 760px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-group { grid-template-columns: minmax(0, 1fr); }
-  .path-tail { display: none; }
 }
 
 /* A link inside a sentence. */

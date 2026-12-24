@@ -18,6 +18,7 @@ is added: every color comes from `src/styles/tokens.css`, which `npm run check:c
 | App card | `pages/Apps.tsx`, `layout.css` | A bordered row: icon, name, a quiet summary, the phase badge and Open. |
 | Steps | `pages/AddApp.tsx`, `.stepper` | Bugra's step badge (`--step-badge`): accent fill for the current step, accent outline with a check for done ones. |
 | Pick list | `layout.css`, `.pick-list` | Rows in one bordered box; programs are radios (accent dot), services checkboxes. |
+| File path | `components/Misc.tsx`, `.wrap` | A path under its program's name, shown whole; it breaks after a backslash. Names wrap too, never "...". |
 | Segmented control | `components/Misc.tsx`, `.tabs` | A pill group with `role="radiogroup"`; the chosen option wears the accent tint. |
 | Snackbar stack | `components/Snackbars.tsx` | Bugra's snackbar, stacked at the bottom left with a close button. |
 | Status bar | `App.tsx`, `layout.css` | What STFD follows, the version and the GitHub link. |

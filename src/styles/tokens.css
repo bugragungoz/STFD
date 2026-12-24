@@ -1,5 +1,5 @@
 /* Bugra tokens (v3), copied from the owner's component-inventory app (src/styles/tokens.css), which
-   generates them from the Bugra design system. Additions for adbDebloat are in components.css and layout.css, marked (added). */
+   generates them from the Bugra design system. What STFD adds is in components.css and layout.css, marked (added). */
 
 :root {
   --font-ui: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

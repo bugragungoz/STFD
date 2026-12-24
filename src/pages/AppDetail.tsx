@@ -6,7 +6,7 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
-import { Note, SearchBox, Segmented } from '../components/Misc';
+import { FilePath, Note, SearchBox, Segmented } from '../components/Misc';
 import { PhaseBadge } from '../components/PhaseBadge';
 import { Checkbox, Switch } from '../components/Switch';
 import { t } from '../i18n';
@@ -100,10 +100,11 @@ function StatusCard({ app }: { app: App }) {
             {running.map((r) => (
               <li key={r.pid} class="plain-row">
                 <Icon name={r.windowed ? 'window' : 'services'} size={16} class="muted" />
-                <span class="truncate">{r.name}</span>
+                <span class="path-text">
+                  <span class="wrap">{r.name}</span>
+                  <FilePath path={r.path} />
+                </span>
                 {r.windowed ? <span class="badge">{t('app.running.window')}</span> : null}
-                <span class="grow" />
-                <span class="muted mono small truncate path-tail">{r.path}</span>
               </li>
             ))}
           </ul>
@@ -136,8 +137,8 @@ export function AddServiceDialog({ app, onClose, onAdd }: { app: { folders: stri
             <li key={s.name}>
               <button type="button" class="pick-row" onClick={() => onAdd(s)}>
                 <span class="pick-text">
-                  <strong class="truncate">{s.display}</strong>
-                  <span class="muted small truncate">
+                  <strong class="wrap">{s.display}</strong>
+                  <span class="muted small wrap">
                     <span class="mono">{s.name}</span>
                     {s.company ? ` · ${s.company}` : ''}
                   </span>
@@ -202,8 +203,8 @@ function ServicesCard({ app }: { app: App }) {
             return (
               <li key={r.name} class="rule-row">
                 <span class="rule-text">
-                  <strong class="truncate">{r.display}</strong>
-                  <span class="mono muted small truncate">{r.name}</span>
+                  <strong class="wrap">{r.display}</strong>
+                  <span class="mono muted small wrap">{r.name}</span>
                 </span>
                 {serviceState(s ? s.state : 'stopped')}
                 <span class="rule-checks">
@@ -261,9 +262,10 @@ function ProgramsCard({ app }: { app: App }) {
             {seen.map((p) => (
               <li key={p} class="plain-row">
                 <Checkbox checked={app.closePrograms && closes(app, p)} disabled={!app.closePrograms} onChange={(v) => toggle(p, v)} label={t('app.programs.closeNamed', { name: fileName(p) })} hideLabel />
-                <span class="truncate">{fileName(p)}</span>
-                <span class="grow" />
-                <span class="muted mono small truncate path-tail">{p}</span>
+                <span class="path-text">
+                  <span class="wrap">{fileName(p)}</span>
+                  <FilePath path={p} />
+                </span>
               </li>
             ))}
           </ul>
@@ -305,7 +307,7 @@ function FoldersCard({ app }: { app: App }) {
         {app.folders.map((f) => (
           <li key={f} class="plain-row">
             <Icon name="folder" size={16} class="muted" />
-            <span class="mono small truncate">{f}</span>
+            <span class="mono small wrap">{f}</span>
             <span class="grow" />
             <IconButton size="sm" icon="external" label={t('common.show')} onClick={() => void api.reveal(f)} />
             {app.folders.length > 1 ? <IconButton size="sm" icon="trash" label={t('app.folders.remove', { folder: f })} onClick={() => void save(app, { folders: app.folders.filter((x) => x !== f) })} /> : null}
@@ -378,7 +380,7 @@ function ShortcutsCard({ app }: { app: App }) {
           {app.shortcuts.made.map((m) => (
             <li key={m} class="plain-row">
               <Icon name="link" size={16} class="muted" />
-              <span class="mono small truncate">{m}</span>
+              <span class="mono small wrap">{m}</span>
               <span class="grow" />
               <IconButton size="sm" icon="external" label={t('common.show')} onClick={() => void api.reveal(m)} />
             </li>
@@ -455,8 +457,8 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
               <ul class="review-list">
                 {plan.programs.map((p) => (
                   <li key={p.pid} class="review-item">
-                    <span class="truncate">{p.name}</span>
-                    <span class="muted mono small truncate">{p.path}</span>
+                    <span class="wrap">{p.name}</span>
+                    <span class="muted mono small wrap">{p.path}</span>
                   </li>
                 ))}
               </ul>
@@ -468,7 +470,7 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
               <ul class="review-list">
                 {plan.services.map((s) => (
                   <li key={s} class="review-item">
-                    <span class="truncate">{display(s)}</span>
+                    <span class="wrap">{display(s)}</span>
                     <span class="muted mono small">{s}</span>
                   </li>
                 ))}
@@ -481,7 +483,7 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
               <ul class="review-list">
                 {plan.skipped.map((s) => (
                   <li key={s.what} class="review-item">
-                    <span class="truncate">{s.what}</span>
+                    <span class="wrap">{s.what}</span>
                     <span class="review-reason">{t(`skip.${s.reason.kind}`, { name: 'service' in s.reason ? s.reason.service : 'app' in s.reason ? s.reason.app : '' })}</span>
                   </li>
                 ))}
@@ -521,7 +523,7 @@ export function AppDetail() {
   const remove = async () => {
     const ok = await confirm({
       title: t('app.removeConfirm.title', { name: app.name }),
-      body: t('app.removeConfirm.body', { name: app.name }) + (app.services.some((s) => s.original.granted || s.original.startType) ? `\n\n${t('app.removeConfirm.services')}` : ''),
+      body: t('app.removeConfirm.body', { name: app.name }) + ([...app.services, ...(app.former ?? [])].some((s) => s.original.granted || s.original.startType) ? `\n\n${t('app.removeConfirm.services')}` : ''),
       confirmLabel: t('app.remove'),
       cancelLabel: t('common.cancel'),
       danger: true,
@@ -552,7 +554,7 @@ export function AppDetail() {
           <AppIcon path={app.program} name={app.name} size={56} />
           <div class="detail-title">
             <h1 class="view-title">{app.name}</h1>
-            <span class="mono muted small truncate">{app.program}</span>
+            <span class="mono muted small wrap">{app.program}</span>
           </div>
           <div class="page-actions">
             {idle || phase?.kind === 'closing' ? (

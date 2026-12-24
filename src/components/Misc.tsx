@@ -16,6 +16,20 @@ export function EmptyState({ icon, title, body, children }: { icon: string; titl
   );
 }
 
+/** A path shown whole (added): it breaks after a backslash when it does not fit on one line. */
+export function FilePath({ path }: { path: string }) {
+  return (
+    <span class="muted mono small wrap">
+      {path.split(/(?<=\\)/).map((part) => (
+        <>
+          {part}
+          <wbr />
+        </>
+      ))}
+    </span>
+  );
+}
+
 export function Note({ icon = 'info', tone, title, children }: { icon?: string; tone?: 'warn' | 'info'; title: string; children?: ComponentChildren }) {
   return (
     <div class={`bg-note ${tone ? `note-${tone}` : ''}`}>
