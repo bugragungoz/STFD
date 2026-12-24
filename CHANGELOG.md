@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.2
+
+- A program opened again while STFD is still closing its leftovers is left open and no longer ended.
+- If Windows does not say which services run, STFD closes nothing and says so in History. Before, it
+  could take the process of a service for a program left running.
+- Permissions and start types are put back in two cases that were missed: a service shared by two
+  apps, once both are removed, and a service taken off an app, once the app is removed.
+- Clicking the shortcut twice and cancelling the second time no longer records the app as "Did not
+  open". A program that shows up late is recorded as opened.
+- Two apps that finish closing together both reach the History, and a damaged settings file is
+  set aside instead of written over.
+- A program's own shortcut can be put aside when the desktop is on another drive.
+- A program that ended by itself just before STFD closed it is no longer listed as a problem.
+- Long names and paths wrap instead of ending in "...".
+- A Turkish README.
+
 ## 1.0.1
 
 - The examples in the app, the screenshots and the tests use made-up programs and vendors instead
