@@ -3,6 +3,7 @@
 //! never leaves half a file; a file that cannot be read is set aside, not lost.
 
 use crate::model::{App, HistoryEntry, Settings};
+use crate::place::Place;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::fs;
@@ -67,11 +68,45 @@ impl Store {
         Ok(all)
     }
 
+    /// Empties the history. The old one is kept aside for `restore_history` until STFD starts again.
     pub fn clear_history(&self) -> io::Result<()> {
         let _one_at_a_time = self.history.lock().unwrap_or_else(|e| e.into_inner());
+        write(&self.data.join(CLEARED), &self.history())?;
         write(&self.data.join("history.json"), &Vec::<HistoryEntry>::new())
     }
+
+    /// Brings back what `clear_history` took away, below what was added since.
+    pub fn restore_history(&self) -> io::Result<()> {
+        let _one_at_a_time = self.history.lock().unwrap_or_else(|e| e.into_inner());
+        let mut all = self.history();
+        all.extend(read::<Vec<HistoryEntry>>(&self.data.join(CLEARED)));
+        all.truncate(HISTORY_MAX);
+        write(&self.data.join("history.json"), &all)?;
+        let _ = fs::remove_file(self.data.join(CLEARED));
+        Ok(())
+    }
+
+    /// A cleared history cannot be brought back after a new start.
+    pub fn forget_cleared_history(&self) {
+        let _ = fs::remove_file(self.data.join(CLEARED));
+    }
+
+    /// The size and place the window had last, when it did not fill the screen.
+    pub fn window(&self) -> Option<Place> {
+        read(&self.data.join("window.json"))
+    }
+
+    pub fn save_window(&self, place: &Place) -> io::Result<()> {
+        write(&self.data.join("window.json"), place)
+    }
+
+    /// Where a new version is downloaded to.
+    pub fn updates_dir(&self) -> PathBuf {
+        self.data.join("updates")
+    }
 }
+
+const CLEARED: &str = "history.cleared.json";
 
 /// Reads a JSON file; a missing file gives the default, an unreadable one is renamed to `.bad`
 /// (kept for a look) and gives the default.
@@ -217,6 +252,43 @@ mod tests {
         fs::write(dir.join("settings.json"), [0xff, 0xfe, 0x00]).unwrap();
         assert_eq!(store.settings(), Settings::default());
         assert!(dir.join("settings.json.bad").exists());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_cleared_history_comes_back_below_what_came_after() {
+        let dir = temp();
+        let store = Store::new(dir.join("c"), dir.join("d"));
+        store.add_history(entry("old")).unwrap();
+        store.clear_history().unwrap();
+        assert!(store.history().is_empty());
+        store.add_history(entry("new")).unwrap();
+        store.restore_history().unwrap();
+        let ids = |s: &Store| s.history().iter().map(|h| h.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&store), ["new", "old"]);
+        // A second time changes nothing, and nothing comes back after a new start.
+        store.restore_history().unwrap();
+        assert_eq!(ids(&store), ["new", "old"]);
+        store.clear_history().unwrap();
+        store.forget_cleared_history();
+        store.restore_history().unwrap();
+        assert!(store.history().is_empty());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_window_place_is_kept() {
+        let dir = temp();
+        let store = Store::new(dir.join("c"), dir.join("d"));
+        assert_eq!(store.window(), None);
+        let place = Place {
+            x: -5,
+            y: 7,
+            width: 900,
+            height: 600,
+        };
+        store.save_window(&place).unwrap();
+        assert_eq!(store.window(), Some(place));
         let _ = fs::remove_dir_all(dir);
     }
 }

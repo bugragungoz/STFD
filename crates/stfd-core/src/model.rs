@@ -228,8 +228,22 @@ pub struct Settings {
     /// STFD running in the tray and starting with Windows.
     pub watch_always: bool,
     pub language: String,
+    /// The id of a theme in `src/styles/themes.json`.
     pub theme: String,
+    /// Size of the interface in percent.
+    pub scale: u32,
+    /// STFD's own title bar; off gives the one of Windows.
+    pub own_title_bar: bool,
+    /// The window fills the screen when it opens; off gives the size and place it had last.
+    pub start_maximized: bool,
+    /// Ask GitHub for a new version when the window opens.
+    pub check_updates: bool,
+    /// The card with the first tips was closed.
+    pub tips_seen: bool,
 }
+
+/// The interface sizes to choose from, in percent.
+pub const SCALES: [u32; 5] = [90, 100, 110, 125, 150];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -239,7 +253,12 @@ impl Default for Settings {
             notify: true,
             watch_always: false,
             language: "system".into(),
-            theme: "system".into(),
+            theme: "bugra".into(),
+            scale: 100,
+            own_title_bar: true,
+            start_maximized: true,
+            check_updates: true,
+            tips_seen: false,
         }
     }
 }
@@ -252,8 +271,23 @@ impl Settings {
         if !["system", "en", "tr"].contains(&self.language.as_str()) {
             self.language = "system".into();
         }
-        if !["system", "dark", "light"].contains(&self.theme.as_str()) {
-            self.theme = "system".into();
+        self.theme = match self.theme.as_str() {
+            // The names 1.0 used, before there were themes.
+            "system" | "dark" => "bugra".into(),
+            "light" => "bugra-light".into(),
+            // The window knows which themes there are, and shows the first for one it does not have.
+            id if !id.is_empty()
+                && id.len() <= 40
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') =>
+            {
+                self.theme
+            }
+            _ => "bugra".into(),
+        };
+        if !SCALES.contains(&self.scale) {
+            self.scale = 100;
         }
         self
     }
@@ -471,12 +505,28 @@ mod tests {
             wait_seconds: 99_999,
             polite_seconds: 0,
             language: "xx".into(),
-            theme: "pink".into(),
+            theme: "../pink".into(),
+            scale: 400,
             ..Settings::default()
         }
         .sanitized();
-        assert_eq!((s.wait_seconds, s.polite_seconds), (3600, 1));
-        assert_eq!((s.language.as_str(), s.theme.as_str()), ("system", "system"));
+        assert_eq!((s.wait_seconds, s.polite_seconds, s.scale), (3600, 1, 100));
+        assert_eq!((s.language.as_str(), s.theme.as_str()), ("system", "bugra"));
+    }
+
+    #[test]
+    fn settings_of_1_0_keep_their_look() {
+        for (old, new) in [
+            ("system", "bugra"),
+            ("dark", "bugra"),
+            ("light", "bugra-light"),
+            ("tokyo-night", "tokyo-night"),
+        ] {
+            let json = format!(r#"{{"waitSeconds":60,"theme":"{old}"}}"#);
+            let s = serde_json::from_str::<Settings>(&json).unwrap().sanitized();
+            assert_eq!((s.theme.as_str(), s.wait_seconds), (new, 60));
+            assert!(s.own_title_bar && s.start_maximized && s.check_updates && !s.tips_seen);
+        }
     }
 
     #[test]

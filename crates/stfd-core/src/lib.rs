@@ -7,6 +7,7 @@ pub mod elevated;
 pub mod model;
 pub mod paths;
 pub mod pe;
+pub mod place;
 pub mod plan;
 pub mod publisher;
 pub mod sddl;
@@ -14,6 +15,7 @@ pub mod services;
 pub mod session;
 pub mod snapshot;
 pub mod store;
+pub mod update;
 
 #[cfg(windows)]
 pub mod windows;

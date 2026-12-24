@@ -7,6 +7,7 @@ pub mod elevated;
 pub mod execute;
 pub mod folders;
 pub mod icon;
+pub mod instance;
 pub mod launch;
 pub mod process;
 pub mod services;
