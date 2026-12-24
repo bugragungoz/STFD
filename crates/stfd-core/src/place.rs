@@ -15,14 +15,23 @@ pub struct Place {
 const USUAL: (f64, f64) = (1440.0, 880.0);
 /// On a smaller screen: this part of it.
 const PART: f64 = 0.85;
+/// The smallest size (minWidth and minHeight in tauri.conf.json), where the screen has room for it.
+const LEAST: (f64, f64) = (900.0, 600.0);
 /// How much of the top of the window has to be on a screen, to be able to drag it.
 const GRIP: (i32, i32) = (120, 30);
 
 /// The usual size in the middle of `screen` (without the taskbar), which shows `scale` physical
 /// pixels for a logical one.
 pub fn usual(screen: Place, scale: f64) -> Place {
-    let fit = |usual: f64, whole: u32| (usual * scale).min(f64::from(whole) * PART).round() as u32;
-    let (width, height) = (fit(USUAL.0, screen.width), fit(USUAL.1, screen.height));
+    let fit = |usual: f64, least: f64, whole: u32| {
+        let whole = f64::from(whole);
+        let part = (whole * PART).max((least * scale).min(whole));
+        (usual * scale).min(part).round() as u32
+    };
+    let (width, height) = (
+        fit(USUAL.0, LEAST.0, screen.width),
+        fit(USUAL.1, LEAST.1, screen.height),
+    );
     Place {
         x: screen.x + (screen.width.saturating_sub(width) / 2) as i32,
         y: screen.y + (screen.height.saturating_sub(height) / 2) as i32,
@@ -56,7 +65,9 @@ mod tests {
     fn the_usual_size_fits_the_screen() {
         assert_eq!(usual(at(0, 0, 2560, 1392), 1.0), at(560, 256, 1440, 880));
         // 85 % of a small screen, and of one whose taskbar is at the top.
-        assert_eq!(usual(at(0, 0, 1280, 680), 1.0), at(96, 51, 1088, 578));
+        assert_eq!(usual(at(0, 0, 1280, 680), 1.0), at(96, 40, 1088, 600));
+        assert_eq!(usual(at(0, 0, 1024, 720), 1.0), at(62, 54, 900, 612));
+        assert_eq!(usual(at(0, 0, 800, 560), 1.0), at(0, 0, 800, 560));
         assert_eq!(usual(at(0, 48, 1920, 1032), 1.0), at(240, 125, 1440, 877));
         // On a screen at 150 % the same size takes more pixels.
         assert_eq!(usual(at(0, 0, 3840, 2088), 1.5), at(840, 384, 2160, 1320));

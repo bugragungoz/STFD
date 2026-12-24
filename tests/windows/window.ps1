@@ -55,9 +55,15 @@ Drag-Mouse ($m.Left + 45) ($m.Top + 23) 60 40
 $n = [Win]::Frame($w)
 Check 'a button in it does not' ($n.Left -eq $m.Left -and $n.Top -eq $m.Top) "$(Text-Of $m) to $(Text-Of $n)"
 Press-Keys 0x1B
-Drag-Mouse ($n.Left + 2) ([int]($n.Top + $height / 2)) -40 0
+# Windows keeps the sizing border just outside of the window, as for every program; at the top, where
+# there is none, STFD has its own inside.
+Drag-Mouse ($n.Left - 3) ([int]($n.Top + $height / 2)) -40 0
 $e = [Win]::Frame($w)
 Check 'the left edge sizes it' ($e.Left -lt $n.Left - 25 -and [Math]::Abs($e.Right - $n.Right) -le 2) "$(Text-Of $n) to $(Text-Of $e)"
+$n = $e
+Drag-Mouse ([int]($n.Left + ($n.Right - $n.Left) * 0.6)) ($n.Top + 2) 0 -30
+$e = [Win]::Frame($w)
+Check 'the top edge sizes it' ($e.Top -lt $n.Top - 15 -and [Math]::Abs($e.Bottom - $n.Bottom) -le 2) "$(Text-Of $n) to $(Text-Of $e)"
 Press-Mouse ([int]($e.Left + ($e.Right - $e.Left) * 0.6)) ($e.Top + 23) 2
 Check 'a double click maximizes' ([Win]::IsZoomed($w)) (Text-Of ([Win]::Frame($w)))
 Press-Mouse $free 23 2

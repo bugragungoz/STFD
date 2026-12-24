@@ -72,10 +72,6 @@ jobs:
           $p = Start-Process -FilePath target\release\stfd.exe -ArgumentList '--elevated', 'not-a-request', 'result.json' -Wait -PassThru
           if ($p.ExitCode -ne 2) { throw "exit code $($p.ExitCode), expected 2" }
 
-      - name: The window on a real desktop
-        shell: pwsh
-        run: tests/windows/window.ps1 -Exe target\release\stfd.exe
-
       # The names the program looks for when it updates itself (crates/stfd-core/src/update.rs).
       - name: Name the files of a release
         shell: pwsh
@@ -85,6 +81,10 @@ jobs:
           Copy-Item target\release\bundle\nsis\*-setup.exe "release\STFD-$v-setup.exe"
           Copy-Item target\release\bundle\msi\*.msi "release\STFD-$v-x64.msi"
           Copy-Item target\release\stfd.exe "release\STFD-$v.exe"
+
+      - name: The window on a real desktop
+        shell: pwsh
+        run: tests/windows/window.ps1 -Exe target\release\stfd.exe
 
       - name: Updating from the last version
         if: success() || failure()
