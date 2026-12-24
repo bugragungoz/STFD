@@ -3,24 +3,17 @@ import type { App } from '../api/types';
 import { AppIcon } from '../components/AppIcon';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
-import { Note, PageHeader } from '../components/Misc';
+import { EmptyState, Note, PageHeader } from '../components/Misc';
 import { PhaseBadge } from '../components/PhaseBadge';
 import { t } from '../i18n';
 import { errorMessage } from '../lib/errors';
 import { formatWait } from '../lib/format';
+import { manualUrl } from '../lib/links';
 import { apps, snapshot, statusOf } from '../state/apps';
-import { settings } from '../state/settings';
+import { openApp } from '../state/launch';
+import { saveSettings, settings } from '../state/settings';
 import { toast } from '../state/toasts';
 import { showApp, showPage } from '../state/ui';
-
-export async function openApp(app: App): Promise<void> {
-  try {
-    await api.openApp(app.id);
-    toast(t('apps.opening', { name: app.name }), { tone: 'ok' });
-  } catch (e) {
-    toast(errorMessage(e), { tone: 'warn' });
-  }
-}
 
 function AppCard({ app }: { app: App }) {
   const status = statusOf(app.id);
@@ -38,42 +31,34 @@ function AppCard({ app }: { app: App }) {
           <span class="muted wrap">{parts.join(' · ')}</span>
         </span>
         <PhaseBadge phase={phase} />
-        <Icon name="chevronRight" size={18} class="muted" />
+        <Icon name="chevronRight" class="muted" />
       </button>
-      {!phase || phase.kind === 'closing' ? (
-        <div class="app-card-actions">
-          <Button size="sm" icon="play" onClick={() => void openApp(app)} aria-label={t('apps.openNamed', { name: app.name })}>
+      <div class="app-card-action">
+        {!phase || phase.kind === 'closing' ? (
+          <Button icon="play" onClick={() => void openApp(app)} aria-label={t('apps.openNamed', { name: app.name })}>
             {t('apps.open')}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </li>
   );
 }
 
-function HowItWorks() {
+/** Three things worth knowing at the first start; "Got it" puts them away for good. */
+function Tips() {
+  const done = () => void saveSettings({ tipsSeen: true }).catch((e) => toast(errorMessage(e), { tone: 'warn' }));
   return (
-    <div class="how card">
-      <h2 class="card-title">{t('apps.empty.title')}</h2>
-      <ol class="how-steps">
-        {(['folder', 'program', 'shortcut', 'close'] as const).map((step, i) => (
-          <li key={step}>
-            <span class="step-badge" aria-hidden="true">
-              {i + 1}
-            </span>
-            <span>
-              <strong>{t(`apps.empty.${step}.title`)}</strong>
-              <span class="muted">{t(`apps.empty.${step}.body`)}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
+    <aside class="tips" aria-labelledby="tips-title">
       <div>
-        <Button variant="primary" icon="plus" onClick={() => showPage('add')}>
-          {t('apps.addFirst')}
-        </Button>
+        <h2 id="tips-title">{t('tips.title')}</h2>
+        <ul>
+          <li>{t('tips.shortcut')}</li>
+          <li>{t('tips.permission')}</li>
+          <li>{t('tips.search')}</li>
+        </ul>
       </div>
-    </div>
+      <Button onClick={done}>{t('tips.done')}</Button>
+    </aside>
   );
 }
 
@@ -83,16 +68,17 @@ export function Apps() {
   return (
     <section class="view">
       <div class="view-body">
-        <PageHeader title={t('apps.title')} subtitle={t('apps.subtitle')}>
-          {list.length ? (
-            <Button variant="primary" icon="plus" onClick={() => showPage('add')}>
-              {t('apps.add')}
-            </Button>
-          ) : null}
-        </PageHeader>
+        <PageHeader title={t('apps.title')} subtitle={t('apps.subtitle')} />
         {snap && !snap.supported ? <Note tone="warn" icon="alert" title={t('apps.unsupported.title')}>{t('apps.unsupported.body')}</Note> : null}
         {!snap ? null : list.length === 0 ? (
-          <HowItWorks />
+          <EmptyState icon="mark" title={t('apps.empty.title')} body={t('apps.empty.body')}>
+            <Button variant="primary" icon="plus" onClick={() => showPage('add')}>
+              {t('apps.addFirst')}
+            </Button>
+            <Button icon="external" onClick={() => void api.openUrl(manualUrl())}>
+              {t('menu.manual')}
+            </Button>
+          </EmptyState>
         ) : (
           <ul class="app-list" aria-label={t('apps.title')}>
             {list.map((a) => (
@@ -100,6 +86,7 @@ export function Apps() {
             ))}
           </ul>
         )}
+        {snap && settings.value && !settings.value.tipsSeen ? <Tips /> : null}
       </div>
     </section>
   );

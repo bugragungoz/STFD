@@ -2,7 +2,7 @@
  * The backend: the Rust commands inside the app, or a simulated Windows when the page runs in a
  * plain browser (`npm run dev:web`, the UI tests and the screenshots).
  */
-import type { App, Draft, FolderInfo, FoundShortcut, HistoryEntry, Plan, ProgramInfo, RemoveOutcome, SaveOutcome, ServiceChoice, Settings, Snapshot } from './types';
+import type { App, Draft, FolderInfo, FoundShortcut, HistoryEntry, Plan, ProgramInfo, RemoveOutcome, SaveOutcome, ServiceChoice, Settings, Snapshot, UpdateCheck, WindowState } from './types';
 import { call } from './invoke';
 import { mockApi } from './mock';
 
@@ -14,6 +14,8 @@ export interface Api {
   setSettings(settings: Settings): Promise<Settings>;
   getHistory(): Promise<HistoryEntry[]>;
   clearHistory(): Promise<void>;
+  /** Brings back what clearHistory took away. */
+  restoreHistory(): Promise<void>;
   inspectFolder(folder: string): Promise<FolderInfo>;
   inspectProgram(path: string): Promise<ProgramInfo>;
   listServices(folders: string[], program: string): Promise<ServiceChoice>;
@@ -33,6 +35,32 @@ export interface Api {
   pickProgram(title: string, start?: string): Promise<string | null>;
   openUrl(url: string): Promise<void>;
   reveal(path: string): Promise<void>;
+
+  getWindow(): Promise<WindowState>;
+  onWindow(changed: (state: WindowState) => void): void;
+  /** Moves the window with the mouse button that is down. */
+  dragWindow(): Promise<void>;
+  minimizeWindow(): Promise<void>;
+  toggleMaximized(): Promise<void>;
+  toggleFullscreen(): Promise<void>;
+  closeWindow(): Promise<void>;
+  quit(): Promise<void>;
+
+  /** Asks GitHub for the newest version; `fresh` even when it was asked a moment ago. */
+  checkUpdate(fresh: boolean): Promise<UpdateCheck>;
+  /** False when it was cancelled. */
+  downloadUpdate(): Promise<boolean>;
+  onUpdateProgress(got: (bytes: number) => void): void;
+  cancelUpdate(): Promise<void>;
+  /** Ends STFD, which comes back as the new version. */
+  installUpdate(): Promise<void>;
+  /** Why the update before this start did not happen; told once. */
+  updateFailure(): Promise<{ code: string; detail: string } | null>;
+}
+
+/** Hears an event of the Rust side for as long as the window is open. */
+function listen<T>(event: string, heard: (payload: T) => void): void {
+  void import('@tauri-apps/api/event').then((m) => m.listen<T>(event, (e) => heard(e.payload)));
 }
 
 const tauriApi: Api = {
@@ -43,6 +71,7 @@ const tauriApi: Api = {
   setSettings: (settings) => call('set_settings', { settings }),
   getHistory: () => call('get_history'),
   clearHistory: () => call('clear_history'),
+  restoreHistory: () => call('restore_history'),
   inspectFolder: (folder) => call('inspect_folder', { folder }),
   inspectProgram: (path) => call('inspect_program', { path }),
   listServices: (folders, program) => call('list_services', { folders, program }),
@@ -74,6 +103,23 @@ const tauriApi: Api = {
     const { revealItemInDir } = await import('@tauri-apps/plugin-opener');
     await revealItemInDir(path);
   },
+  getWindow: () => call('get_window'),
+  onWindow: (changed) => listen('window-state', changed),
+  async dragWindow() {
+    const { getCurrentWindow } = await import('@tauri-apps/api/window');
+    await getCurrentWindow().startDragging();
+  },
+  minimizeWindow: () => call('minimize_window'),
+  toggleMaximized: () => call('toggle_maximized'),
+  toggleFullscreen: () => call('toggle_fullscreen'),
+  closeWindow: () => call('close_window'),
+  quit: () => call('quit_app'),
+  checkUpdate: (fresh) => call('check_update', { fresh }),
+  downloadUpdate: () => call('download_update'),
+  onUpdateProgress: (got) => listen('update-progress', got),
+  cancelUpdate: () => call('cancel_update'),
+  installUpdate: () => call('install_update'),
+  updateFailure: () => call('update_failure'),
 };
 
 export const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

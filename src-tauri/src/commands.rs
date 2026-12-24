@@ -81,13 +81,14 @@ pub fn get_settings(shared: State<'_, Arc<Shared>>) -> Settings {
 }
 
 #[tauri::command]
-pub fn set_settings(shared: State<'_, Arc<Shared>>, settings: Settings) -> Res<Settings> {
+pub fn set_settings(app: AppHandle, shared: State<'_, Arc<Shared>>, settings: Settings) -> Res<Settings> {
     let settings = settings.sanitized();
     shared
         .store
         .save_settings(&settings)
         .map_err(|e| CmdError::new("settings_not_saved", e))?;
-    *lock(&shared.settings) = settings.clone();
+    let old = std::mem::replace(&mut *lock(&shared.settings), settings.clone());
+    crate::window::settings_changed(&app, &old, &settings);
     #[cfg(windows)]
     crate::setup::sync_autostart(&shared);
     Ok(settings)
@@ -103,6 +104,15 @@ pub fn clear_history(shared: State<'_, Arc<Shared>>) -> Res<()> {
     shared
         .store
         .clear_history()
+        .map_err(|e| CmdError::new("history_failed", e))
+}
+
+/// Brings a cleared history back.
+#[tauri::command]
+pub fn restore_history(shared: State<'_, Arc<Shared>>) -> Res<()> {
+    shared
+        .store
+        .restore_history()
         .map_err(|e| CmdError::new("history_failed", e))
 }
 

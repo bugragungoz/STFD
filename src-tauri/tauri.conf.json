@@ -14,13 +14,16 @@
       {
         "label": "main",
         "title": "STFD",
-        "width": 1180,
-        "height": 780,
+        "width": 1440,
+        "height": 880,
         "minWidth": 900,
         "minHeight": 600,
         "center": true,
         "create": false,
-        "backgroundColor": "#131110"
+        "backgroundColor": "#131110",
+        "decorations": false,
+        "shadow": true,
+        "visible": false
       }
     ],
     "security": {
@@ -34,6 +37,9 @@
     "copyright": "MIT License",
     "category": "Utility",
     "shortDescription": "Shut The Fluff Down: opens a program with the services it needs and closes what it leaves behind",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../LICENSE": "LICENSE.txt"
+    }
   }
 }

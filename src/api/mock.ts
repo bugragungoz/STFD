@@ -4,15 +4,18 @@
  * close on their own, and the waits and cleanups the real app does. `?fast` shortens every wait (UI
  * tests, screenshots); `?scenario=empty` starts without apps, `?scenario=closing` with the circuit
  * simulator just closed.
- * Pickers return `window.__stfdPick` when a test set it.
+ * Pickers return `window.__stfdPick` when a test set it. `?update=new` has a newer version,
+ * `?update=offline` no connection, `?update=damaged` a file that is not the one GitHub names, and
+ * `?update=failed` starts after an installation that was cancelled.
  */
 import type { Api } from './index';
 import { AppError } from './invoke';
-import type { App, AppStatus, Draft, ExeFile, FolderInfo, HistoryEntry, Phase, Plan, Problem, ServiceInfo, Settings, Suggested, SvcState, Target } from './types';
+import type { App, AppStatus, Draft, ExeFile, FolderInfo, HistoryEntry, Phase, Plan, Problem, ServiceInfo, Settings, Suggested, SvcState, Target, WindowState } from './types';
 
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const FAST = params.has('fast');
 const SCENARIO = params.get('scenario') ?? '';
+const UPDATE = params.get('update') ?? '';
 const ms = (n: number) => (FAST ? Math.min(n, 400) : n);
 
 const LAB = 'C:\\Program Files (x86)\\Example Labs';
@@ -75,7 +78,7 @@ function baseApp(id: string, name: string, program: string, folders: string[], s
     waitSeconds: null,
     servicesDelaySeconds: 3,
     closePrograms: true,
-    shortcuts: { made: [`C:\\Users\\Bugra\\Desktop\\${name}.lnk`], moved: [] },
+    shortcuts: { made: [`C:\\Users\\you\\Desktop\\${name}.lnk`], moved: [] },
     seen: [],
     createdAt: Date.now() - 86_400_000 * 3,
     ...extra,
@@ -87,14 +90,39 @@ let apps: App[] =
     ? []
     : [
         baseApp('simulator', 'Circuit Simulator 14', SIMULATOR, [LAB, LAB64], LAB_SERVICES, {
-          seen: [SIMULATOR, `${LAB}\\Shared\\Service Locator\\elsvcloc.exe`, `${LAB}\\Explorer\\hwexplorer.exe`, 'C:\\Users\\Bugra\\AppData\\Local\\Example Labs\\crash\\elcrash.exe'],
+          seen: [SIMULATOR, `${LAB}\\Shared\\Service Locator\\elsvcloc.exe`, `${LAB}\\Explorer\\hwexplorer.exe`, 'C:\\Users\\you\\AppData\\Local\\Example Labs\\crash\\elcrash.exe'],
           keep: [`${LAB}\\Explorer\\hwexplorer.exe`],
         }),
         baseApp('solver', 'Field Solver 2024 R1', SOLVER, [SOLVER_DIR, VENDOR], SOLVER_SERVICES, { waitSeconds: 60, servicesDelaySeconds: 5 }),
       ];
 for (const a of apps) for (const r of a.services) services.find((s) => s.name === r.name)!.controllable = true;
 
-let settings: Settings = { waitSeconds: 30, politeSeconds: 10, notify: true, watchAlways: false, language: 'system', theme: 'system' };
+let settings: Settings = {
+  waitSeconds: 30,
+  politeSeconds: 10,
+  notify: true,
+  watchAlways: false,
+  language: 'system',
+  theme: params.get('theme') ?? 'bugra',
+  scale: 100,
+  ownTitleBar: true,
+  startMaximized: true,
+  checkUpdates: true,
+  tipsSeen: SCENARIO !== 'empty',
+};
+let cleared: HistoryEntry[] = [];
+let windowState: WindowState = { maximized: true, fullscreen: false, focused: true };
+let maximizedBefore = false;
+let onWindow: (state: WindowState) => void = () => {};
+function setWindow(patch: Partial<WindowState>) {
+  windowState = { ...windowState, ...patch };
+  onWindow(windowState);
+}
+let onProgress: (bytes: number) => void = () => {};
+let updateCancelled = false;
+let updateReady = false;
+let updateFailed = UPDATE === 'failed';
+const UPDATE_SIZE = 4_300_000;
 let history: HistoryEntry[] = [];
 let nextPid = 4200;
 
@@ -295,7 +323,13 @@ export const mockApi: Api = {
   },
   getHistory: () => delay(history, 60),
   async clearHistory() {
+    cleared = history;
     history = [];
+    await delay(null, 60);
+  },
+  async restoreHistory() {
+    history = [...history, ...cleared];
+    cleared = [];
     await delay(null, 60);
   },
   async inspectFolder(folder) {
@@ -330,7 +364,7 @@ export const mockApi: Api = {
     return delay({ company, related, all }, 700);
   },
   async findShortcuts(program) {
-    if (program === SIMULATOR) return delay([{ path: 'C:\\Users\\Bugra\\Desktop\\Circuit Simulator 14.lnk', movable: true }], 150);
+    if (program === SIMULATOR) return delay([{ path: 'C:\\Users\\you\\Desktop\\Circuit Simulator 14.lnk', movable: true }], 150);
     if (program === SOLVER) return delay([{ path: 'C:\\Users\\Public\\Desktop\\Field Solver 2024 R1.lnk', movable: false }], 150);
     return delay([], 150);
   },
@@ -350,7 +384,7 @@ export const mockApi: Api = {
       waitSeconds: draft.waitSeconds,
       servicesDelaySeconds: draft.servicesDelaySeconds,
       closePrograms: draft.closePrograms,
-      shortcuts: { made: draft.desktop ? [`C:\\Users\\Bugra\\Desktop\\${draft.name.trim()}.lnk`] : [], moved: draft.replace.map((from) => ({ from, to: `C:\\Users\\Bugra\\AppData\\Local\\com.bugragungoz.stfd\\shortcuts\\${id}\\${file(from)}` })) },
+      shortcuts: { made: draft.desktop ? [`C:\\Users\\you\\Desktop\\${draft.name.trim()}.lnk`] : [], moved: draft.replace.map((from) => ({ from, to: `C:\\Users\\you\\AppData\\Local\\com.bugragungoz.stfd\\shortcuts\\${id}\\${file(from)}` })) },
     };
     for (const s of draft.services) {
       const real = services.find((x) => x.name === s.name);
@@ -420,8 +454,8 @@ export const mockApi: Api = {
     const a = app(id);
     if (!a) throw new AppError('not_found', id);
     const made = [
-      ...(desktop ? [`C:\\Users\\Bugra\\Desktop\\${a.name}.lnk`] : []),
-      ...(startMenu ? [`C:\\Users\\Bugra\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\${a.name}.lnk`] : []),
+      ...(desktop ? [`C:\\Users\\you\\Desktop\\${a.name}.lnk`] : []),
+      ...(startMenu ? [`C:\\Users\\you\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\${a.name}.lnk`] : []),
     ];
     const updated = { ...a, shortcuts: { ...a.shortcuts, made } };
     apps = apps.map((x) => (x.id === id ? updated : x));
@@ -436,4 +470,79 @@ export const mockApi: Api = {
     window.open(url, '_blank', 'noopener');
   },
   async reveal() {},
+
+  getWindow: () => delay(windowState, 10),
+  onWindow(changed) {
+    onWindow = changed;
+    window.addEventListener('blur', () => setWindow({ focused: false }));
+    window.addEventListener('focus', () => setWindow({ focused: true }));
+  },
+  async dragWindow() {},
+  async minimizeWindow() {},
+  async toggleMaximized() {
+    if (windowState.fullscreen) setWindow({ fullscreen: false, maximized: maximizedBefore });
+    else setWindow({ maximized: !windowState.maximized });
+  },
+  async toggleFullscreen() {
+    if (windowState.fullscreen) setWindow({ fullscreen: false, maximized: maximizedBefore });
+    else {
+      maximizedBefore = windowState.maximized;
+      setWindow({ fullscreen: true, maximized: false });
+    }
+  },
+  async closeWindow() {
+    (window as unknown as { __stfdClosed?: string }).__stfdClosed = 'window';
+  },
+  async quit() {
+    (window as unknown as { __stfdClosed?: string }).__stfdClosed = 'app';
+  },
+
+  async checkUpdate() {
+    await delay(null, 600);
+    if (UPDATE === 'offline') throw new AppError('update_offline', '');
+    if (UPDATE !== 'new' && UPDATE !== 'damaged') return { at: Date.now(), newer: null };
+    return {
+      at: Date.now(),
+      newer: {
+        version: '9.8.7',
+        date: '2027-01-10',
+        page: 'https://github.com/bugragungoz/STFD/releases/tag/v9.8.7',
+        notes: [
+          { kind: 'heading', text: 'Added' },
+          { kind: 'item', text: 'An example of a line that says what is new.' },
+          { kind: 'heading', text: 'Fixed' },
+          { kind: 'item', text: 'What went wrong before, and where.' },
+        ],
+        size: UPDATE_SIZE,
+        kind: 'setup',
+        ready: updateReady,
+      },
+    };
+  },
+  async downloadUpdate() {
+    updateCancelled = false;
+    for (let i = 1; i <= 20; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      if (updateCancelled) return false;
+      onProgress((UPDATE_SIZE * i) / 20);
+    }
+    if (UPDATE === 'damaged') throw new AppError('update_damaged', '');
+    updateReady = true;
+    return true;
+  },
+  onUpdateProgress(got) {
+    onProgress = got;
+  },
+  async cancelUpdate() {
+    updateCancelled = true;
+  },
+  async installUpdate() {
+    if (sessions.size) throw new AppError('update_waits', '');
+    (window as unknown as { __stfdClosed?: string }).__stfdClosed = 'update';
+  },
+  async updateFailure() {
+    const failed = updateFailed;
+    updateFailed = false;
+    return failed ? { code: 'update_cancelled', detail: '' } : null;
+  },
 };

@@ -1,24 +1,28 @@
-import type { ComponentChildren } from 'preact';
+import { useId } from 'preact/hooks';
 
 export interface SwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  label: ComponentChildren;
+  label: string;
   disabled?: boolean;
+  /** What happens when it is off, or what it changes. */
   hint?: string;
 }
 
-/** Bugra Switch (added in Bugra): role="switch", the track fills with accent when on. */
+/** A setting that is on or off and acts at once. */
 export function Switch({ checked, onChange, label, disabled, hint }: SwitchProps) {
+  const id = useId();
   return (
     <div class="switch-row">
-      <button type="button" role="switch" class="bg-switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}>
-        <span class="bg-switch-track" aria-hidden="true">
-          <span class="bg-switch-thumb" />
-        </span>
-        <span>{label}</span>
-      </button>
-      {hint ? <p class="bg-field-msg">{hint}</p> : null}
+      <button type="button" role="switch" class="switch" aria-checked={checked} aria-labelledby={`${id}-l`} aria-describedby={hint ? `${id}-h` : undefined} disabled={disabled} onClick={() => onChange(!checked)} />
+      <div class="switch-text" onClick={() => !disabled && onChange(!checked)}>
+        <span id={`${id}-l`}>{label}</span>
+        {hint ? (
+          <span class="note" id={`${id}-h`}>
+            {hint}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

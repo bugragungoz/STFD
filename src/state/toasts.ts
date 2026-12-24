@@ -1,4 +1,8 @@
-/** Snackbar stack: short confirmations with an optional action (Undo). Errors stay until closed. */
+/**
+ * The notice at the bottom: one at a time, a new one takes the place of the last. It goes after five
+ * seconds, not while the mouse is on it. An error stays until it is closed, and is also kept in the
+ * status bar until then, so a later notice does not hide it for good.
+ */
 import { signal } from '@preact/signals';
 
 export type ToastTone = 'info' | 'ok' | 'warn';
@@ -9,22 +13,42 @@ export interface Toast {
   tone: ToastTone;
   actionLabel?: string | undefined;
   onAction?: (() => void | Promise<void>) | undefined;
-  /** ms; 0 keeps it until closed. */
-  duration: number;
 }
 
-export const toasts = signal<Toast[]>([]);
+const STAYS_MS = 5000;
+
+export const current = signal<Toast | null>(null);
+export const lastError = signal<string | null>(null);
 let next = 1;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-export function dismissToast(id: number): void {
-  toasts.value = toasts.value.filter((t) => t.id !== id);
+function startTimer(toast: Toast): void {
+  clearTimeout(timer);
+  if (toast.tone !== 'warn') timer = setTimeout(() => (current.value = null), STAYS_MS);
 }
 
-export function toast(message: string, opts: Partial<Omit<Toast, 'id' | 'message'>> = {}): number {
-  const id = next++;
-  const tone = opts.tone ?? 'info';
-  const duration = opts.duration ?? (tone === 'warn' ? 0 : opts.actionLabel ? 8000 : 4000);
-  toasts.value = [...toasts.value.slice(-3), { id, message, tone, duration, actionLabel: opts.actionLabel, onAction: opts.onAction }];
-  if (duration > 0) setTimeout(() => dismissToast(id), duration);
-  return id;
+export function dismissToast(): void {
+  clearTimeout(timer);
+  if (current.value?.tone === 'warn') lastError.value = null;
+  current.value = null;
+}
+
+export function toast(message: string, opts: Partial<Omit<Toast, 'id' | 'message'>> = {}): void {
+  const made: Toast = { id: next++, message, tone: opts.tone ?? 'info', actionLabel: opts.actionLabel, onAction: opts.onAction };
+  current.value = made;
+  if (made.tone === 'warn') lastError.value = message;
+  startTimer(made);
+}
+
+/** Shows the last error again (from the status bar). */
+export function showLastError(): void {
+  if (lastError.value) toast(lastError.value, { tone: 'warn' });
+}
+
+export function holdToast(): void {
+  clearTimeout(timer);
+}
+
+export function releaseToast(): void {
+  if (current.value) startTimer(current.value);
 }

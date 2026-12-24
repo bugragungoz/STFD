@@ -9,9 +9,9 @@ import { t } from '../i18n';
 import { errorMessage } from '../lib/errors';
 import { formatDateTime, formatSpan } from '../lib/format';
 import { apps } from '../state/apps';
-import { confirm } from '../state/dialogs';
 import { history, loadHistory } from '../state/history';
 import { toast } from '../state/toasts';
+import { undoable } from '../state/undo';
 
 const OUTCOME_TONE: Record<HistoryEntry['outcome'], string> = { cleaned: 'badge-ok', nothing: '', kept: 'badge-info', notOpened: 'badge-warn' };
 
@@ -47,7 +47,7 @@ export function HistoryRow({ entry, compact = false }: { entry: HistoryEntry; co
         {compact ? null : <AppIcon path={app?.program ?? entry.appName} name={entry.appName} size={32} />}
         <div class="history-text">
           <span class="history-title">{compact ? formatDateTime(entry.endedAt) : entry.appName}</span>
-          <span class="history-meta">
+          <span class="note">
             {compact ? '' : `${formatDateTime(entry.endedAt)} · `}
             {t(`history.trigger.${entry.trigger}`)}
             {entry.openedAt ? ` · ${t('history.openFor', { time: formatSpan(entry.endedAt - entry.openedAt) })}` : ''}
@@ -109,11 +109,13 @@ export function History() {
   }, []);
   const list = history.value;
   const clear = async () => {
-    const ok = await confirm({ title: t('history.clearConfirm.title'), body: t('history.clearConfirm.body'), confirmLabel: t('history.clear'), cancelLabel: t('common.cancel'), danger: true });
-    if (!ok) return;
     try {
       await api.clearHistory();
       await loadHistory();
+      undoable(t('history.cleared'), async () => {
+        await api.restoreHistory();
+        await loadHistory();
+      });
     } catch (e) {
       toast(errorMessage(e), { tone: 'warn' });
     }
@@ -123,7 +125,7 @@ export function History() {
       <div class="view-body">
         <PageHeader title={t('history.title')} subtitle={t('history.subtitle')}>
           {list.length ? (
-            <Button variant="quiet" icon="trash" onClick={() => void clear()}>
+            <Button icon="trash" onClick={() => void clear()}>
               {t('history.clear')}
             </Button>
           ) : null}

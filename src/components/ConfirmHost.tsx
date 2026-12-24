@@ -24,7 +24,7 @@ export function ConfirmHost() {
         </>
       }
     >
-      <p class="bg-dialog-text" id={`confirm-body-${req.id}`}>
+      <p class="dialog-text" id={`confirm-body-${req.id}`}>
         {req.body}
       </p>
     </Dialog>

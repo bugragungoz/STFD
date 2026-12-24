@@ -360,7 +360,7 @@ pub fn cleanup(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<His
 /// follows it from there.
 pub fn launch(handle: &AppHandle, shared: &Arc<Shared>, id: &str) {
     let Some(app) = shared.app(id) else {
-        ui::show_window(handle);
+        crate::window::show(handle);
         return;
     };
     shared.launching.fetch_add(1, Ordering::SeqCst);

@@ -3,9 +3,7 @@
     "label": "Ana menü",
     "skip": "İçeriğe geç",
     "apps": "Uygulamalar",
-    "history": "Geçmiş",
-    "settings": "Ayarlar",
-    "note": "Shut The Fluff Down: STFD programlarınızı ihtiyaç duydukları hizmetlerle açar, geride bıraktıklarını kapatır."
+    "history": "Geçmiş"
   },
   "apps": {
     "title": "Uygulamalar",
@@ -29,23 +27,8 @@
       "body": "Bu pencere bir önizleme; burada hiçbir şeyi başlatamaz, durduramaz ya da kapatamaz."
     },
     "empty": {
-      "title": "STFD nasıl çalışır",
-      "folder": {
-        "title": "Programın kurulu olduğu klasörü seçin",
-        "body": "Oradan çalışan her şey ve programı orada duran hizmetler ona aittir."
-      },
-      "program": {
-        "title": "Açılacak programı seçin",
-        "body": "STFD klasördeki programları listeler; en olası olan en üsttedir."
-      },
-      "shortcut": {
-        "title": "STFD'nin kısayoluyla açın",
-        "body": "Önce hizmetleri başlar, sonra program açılır. Windows hizmetleri başlatıp durdurmak için bir kez izin ister."
-      },
-      "close": {
-        "title": "Her zamanki gibi kapatın",
-        "body": "Kısa bir beklemeden sonra STFD arkada kalan yardımcıları kapatır ve hizmetleri durdurur."
-      }
+      "title": "Henüz uygulama yok",
+      "body": "Bir program ekleyin: STFD onu ihtiyaç duyduğu hizmetlerle açar, açık bıraktıklarını kapatır."
     }
   },
   "phase": {
@@ -201,7 +184,7 @@
     },
     "back": "Geri",
     "next": "İleri",
-    "save": "Uygulamayı ekle",
+    "save": "Uygulamayı kaydet",
     "saving": "Kaydediliyor...",
     "folder": {
       "title": "Program nereye kurulu?",
@@ -308,10 +291,6 @@
       "body": "Bir uygulama her kapandığında STFD'nin yaptıkları burada görünür."
     },
     "clear": "Geçmişi temizle",
-    "clearConfirm": {
-      "title": "Geçmiş temizlensin mi?",
-      "body": "STFD'nin yaptıklarının listesi silinir. Uygulamalar ve ayarları kalır."
-    },
     "outcome": {
       "cleaned": "Temizlendi",
       "nothing": "Kalan yoktu",
@@ -346,7 +325,8 @@
     "stoppedList": "Durdurulanlar",
     "closedList": "İstenince kapananlar",
     "endedList": "Sonlandırılanlar",
-    "problemList": "Çalışmayanlar"
+    "problemList": "Çalışmayanlar",
+    "cleared": "Geçmiş temizlendi"
   },
   "problem": {
     "start_failed": "başlamadı: {detail}",
@@ -366,33 +346,47 @@
   },
   "settings": {
     "title": "Ayarlar",
-    "closing": {
-      "title": "Bir uygulama kapandıktan sonra"
-    },
-    "wait": "Kalanları kapatmadan önce bekleme",
+    "wait": "Kapatmadan önce bekleme",
     "waitHint": "Her uygulamanın kendi beklemesi olabilir. Bekleme sırasında yeniden açarsanız her şey açık kalır.",
-    "polite": "Bir programa kendiliğinden kapanması için verilen süre",
-    "politeHint": "Süre dolunca sonlandırılır.",
-    "notify": "Kapattıktan sonra bildirim göster",
-    "notifyHint": "Bir Windows bildirimi neyin durdurulup kapatıldığını söyler.",
-    "watch": {
-      "title": "İzleme"
-    },
-    "watchAlways": "Başka yoldan açılan uygulamaları da izle",
-    "watchHint": "Başlat menüsü, bir dosya, görev çubuğu: STFD bunları da fark eder ve bıraktıklarını kapatır. Bu durumda Windows ile başlar ve sistem tepsisinde kalır.",
-    "look": {
-      "title": "Dil ve görünüm"
-    },
+    "polite": "Kapanma süresi",
+    "politeHint": "Bir programa kendiliğinden kapanması için verilen süre. Dolunca sonlandırılır.",
+    "notify": "Kapattıktan sonra bildirim",
+    "notifyHint": "Neyin durdurulup kapatıldığını söyler. Kapalıyken: yalnızca Geçmiş'te görünür.",
+    "watchAlways": "Başka yoldan açılan uygulamaları izle",
+    "watchHint": "Başlat menüsünden, bir dosyadan ya da görev çubuğundan. STFD o zaman Windows ile başlar ve sistem tepsisinde kalır. Kapalıyken: yalnızca STFD ile açılanlar takip edilir.",
     "language": "Dil",
     "theme": "Tema",
     "system": "Windows gibi",
-    "dark": "Koyu",
-    "light": "Açık",
-    "about": {
-      "title": "Hakkında",
-      "body": "STFD, Shut The Fluff Down'ın kısaltması: fluff, bir programın arkada boşuna çalışır bıraktığı her şey. İki mühendislik programı için yazılmış iki başlatıcı betikten doğdu ve aynısını her program için yapar. MIT lisansı.",
-      "github": "GitHub'daki kaynak kodu"
-    }
+    "openKey": "Ayarlar (Ctrl+,)",
+    "sections": "Bölümler",
+    "saved": "Değişiklikler hemen kaydedilir",
+    "done": "Tamam",
+    "section": {
+      "appearance": {
+        "title": "Görünüm",
+        "body": "STFD'nin görünümü. Değişiklikler hemen görünür."
+      },
+      "closing": {
+        "title": "Kapatma",
+        "body": "Bir uygulama kapandıktan sonra olanlar."
+      },
+      "watching": {
+        "title": "İzleme",
+        "body": "STFD'nin hangi uygulamaları fark ettiği."
+      },
+      "about": {
+        "title": "Hakkında",
+        "body": "Sürüm, güncelleme ve bağlantılar."
+      }
+    },
+    "scale": "Arayüz boyutu",
+    "window": "Pencere",
+    "ownTitleBar": "STFD'nin kendi başlık çubuğu",
+    "ownTitleBarHint": "Araç çubuğu aynı zamanda başlık çubuğudur. Kapalıyken: Windows üstüne kendininkini ekler.",
+    "startMaximized": "Açılışta ekranı kapla",
+    "startMaximizedHint": "Kapalıyken: pencere son boyutunda ve yerinde açılır.",
+    "checkUpdates": "Açılışta yeni sürüme bak",
+    "checkUpdatesHint": "github.com'a sorar. Siz istemeden hiçbir şey indirilmez ya da kurulmaz. Kapalıyken: yalnızca siz isteyince sorar."
   },
   "status": {
     "starting": "Başlıyor...",
@@ -400,8 +394,8 @@
     "following": "İzleniyor: {names}",
     "demo": "Benzetilmiş Windows",
     "demoHint": "Bu sayfa tarayıcıda uydurma uygulamalarla çalışıyor; hiçbir şeyi değiştirmez.",
-    "version": "STFD {version}",
-    "github": "GitHub'da STFD"
+    "github": "GitHub'da STFD",
+    "newer": "{version}, {newer} çıktı"
   },
   "errors": {
     "unsupported": "STFD Windows'ta çalışır.",
@@ -413,13 +407,30 @@
     "settings_not_saved": "Ayarlar kaydedilmedi: {detail}",
     "history_failed": "Geçmiş değiştirilemedi: {detail}",
     "shortcut_failed": "Kısayol oluşturulamadı: {detail}",
-    "internal": "Bir şeyler ters gitti: {detail}"
+    "internal": "Bir şeyler ters gitti: {detail}",
+    "update_offline": "GitHub'a ulaşılamadı. Bağlantıyı kontrol edin.",
+    "update_busy": "GitHub bu ağdan şu an çok fazla soru alıyor. Bir saat sonra yeniden deneyin.",
+    "update_answer": "GitHub'ın cevabı okunamadı. {detail}",
+    "update_missing": "Bu sürümde STFD'nin bu kopyası için dosya yok.",
+    "update_slow": "İndirme çok uzun süre ilerlemedi.",
+    "update_disk": "Dosya yazılamadı. {detail}",
+    "update_insecure": "GitHub bağlantısı güvenli değil, bu yüzden hiçbir şey indirilmedi. {detail}",
+    "update_failed": "İndirme yarıda kaldı. {detail}",
+    "update_no_curl": "Bu Windows'ta dosyayı indiren curl.exe yok. Sayfasından indirin.",
+    "update_damaged": "Dosya GitHub'ın belirttiği dosya değil, bu yüzden silindi.",
+    "update_replace": "STFD'nin dosyası değiştirilemedi. {detail}",
+    "update_start": "Kurulum başlatılamadı. {detail}",
+    "update_still_open": "Eski sürüm zamanında kapanmadı.",
+    "update_cancelled": "Kurulumdan vazgeçildi. Bu hâlâ eski sürüm.",
+    "update_not_installed": "Kurulum tamamlanmadı. Bu hâlâ eski sürüm. {detail}",
+    "update_waits": "STFD bir uygulamayı takip ediyor. Önce onu kapatın."
   },
   "common": {
     "cancel": "Vazgeç",
     "close": "Kapat",
     "show": "Klasörde göster",
-    "clearSearch": "Aramayı temizle"
+    "clearSearch": "Aramayı temizle",
+    "closeKey": "Kapat (Esc)"
   },
   "time": {
     "never": "hiç",
@@ -449,5 +460,115 @@
       "one": "{count} sa",
       "other": "{count} sa"
     }
+  },
+  "title": {
+    "addHint": "Uygulama ekle (Ctrl+N)",
+    "idle": "Boşta",
+    "watching": "İzliyor",
+    "following": "Takip ediyor",
+    "closing": "{time} sonra kapanacak",
+    "cleaning": "Kapatılıyor"
+  },
+  "window": {
+    "minimize": "Simge durumuna küçült",
+    "maximize": "Ekranı kapla",
+    "restore": "Önceki boyut",
+    "close": "Kapat"
+  },
+  "menu": {
+    "label": "STFD menüsü",
+    "fullscreen": "Tam ekran",
+    "leaveFullscreen": "Tam ekrandan çık",
+    "manual": "Kullanım kılavuzu",
+    "quit": "STFD'den çık"
+  },
+  "tips": {
+    "title": "Bilmekte fayda var",
+    "shortcut": "Uygulamayı STFD'nin masaüstüne koyduğu kısayolla açın, her zamanki gibi kapatın.",
+    "permission": "Windows hizmetlerini başlatıp durdurmak için bir kez izin ister.",
+    "search": "Ctrl+K bütün komutları ve ayarları bulur.",
+    "done": "Anladım"
+  },
+  "finder": {
+    "title": "Komut bul",
+    "placeholder": "Bir komut ya da ayar yazın",
+    "nothing": "Bu adda bir şey yok",
+    "showApp": "{name} ayarları",
+    "useTheme": "Tema: {name}",
+    "also": {
+      "open": "başlat çalıştır",
+      "add": "yeni program kur",
+      "settings": "seçenekler tercihler",
+      "theme": "renk koyu açık görünüm",
+      "scale": "yakınlaştır yazı büyüt",
+      "notify": "mesaj uyarı",
+      "watch": "başlangıç tepsi arka plan",
+      "update": "güncelleme yükselt",
+      "dark": "koyu renk",
+      "light": "açık renk",
+      "keys": "kısayol klavye yardım",
+      "manual": "yardım belge",
+      "about": "sürüm lisans",
+      "quit": "kapat çıkış"
+    }
+  },
+  "keys": {
+    "title": "Tüm tuşlar",
+    "short": "Tuşlar",
+    "finder": "komut bul",
+    "add": "uygulama ekle",
+    "apps": "Uygulamalar",
+    "history": "Geçmiş",
+    "undo": "Son değişikliği geri al",
+    "settings": "ayarlar",
+    "larger": "Arayüzü büyüt",
+    "smaller": "Arayüzü küçült",
+    "usual": "arayüz % 100",
+    "fullscreen": "Tam ekran",
+    "keys": "tüm tuşlar",
+    "close": "üstteki pencereyi kapat"
+  },
+  "undo": {
+    "undo": "Geri al",
+    "done": "Geri alındı: {what}",
+    "nothing": "Geri alınacak bir şey yok",
+    "removed": "{name} çıkarıldı",
+    "changed": "{name} değiştirildi"
+  },
+  "quit": {
+    "title": "Bir uygulama açıkken çıkılsın mı?",
+    "body": "STFD şunu takip ediyor: {names}. Şimdi çıkarsa onun açık bıraktıkları çalışmaya devam eder.",
+    "confirm": "Çık"
+  },
+  "update": {
+    "look": "Yeni sürüme bak",
+    "asking": "Soruluyor...",
+    "newest": "Bu en yeni sürüm ({time} itibarıyla)",
+    "available": "STFD {version} çıktı ({date})",
+    "news": "Yenilikler",
+    "noFile": "Bu sürümde STFD'nin buradaki kurulum türü için dosya yok; diğerleri sayfasında.",
+    "download": "Güncellemeyi indir",
+    "page": "Sayfası",
+    "progress": "{done} / {all}",
+    "loading": "STFD {version} indiriliyor: {done} / {all}",
+    "ready": "STFD {version} hazır",
+    "waits": "STFD şunu takip ediyor: {names}. Arkada bir şey açık kalmaması için önce onu kapatın.",
+    "install": "Kapat ve güncelle",
+    "then": {
+      "setup": "STFD kapanır, kurulum çalışır ve yeni sürüm açılır. Uygulamalar ve ayarlar kalır.",
+      "msi": "STFD kapanır, Windows kurulum için izin ister ve yeni sürüm açılır. Uygulamalar ve ayarlar kalır.",
+      "portable": "STFD kapanır, dosyası değişir ve yeni sürüm açılır. Eski dosya yanında kalır."
+    },
+    "failed": "Güncelleme olmadı: {why}",
+    "again": "Yeniden dene",
+    "all": "Tüm sürümler"
+  },
+  "about": {
+    "version": "Sürüm {version} · MIT lisansı",
+    "what": "STFD bir programı ihtiyaç duyduğu hizmetlerle açar ve arkada bıraktıklarını kapatır: yardımcılar, güncelleyiciler, lisans sunucuları. İki mühendislik programı için yazılmış iki başlatıcı betikten doğdu.",
+    "madeBy": "Yapan:",
+    "project": "STFD projesi",
+    "built": "Tauri, Rust ve Preact ile yapıldı. Yazı tipleri: Geist ve JetBrains Mono (OFL 1.1). Açtığı programların üreticileriyle bir bağı yoktur.",
+    "theme": "{name} teması: {source}."
   }
 }
