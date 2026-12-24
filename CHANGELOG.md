@@ -34,6 +34,7 @@ Fixed:
   set aside instead of written over.
 - A program's own shortcut can be put aside when the desktop is on another drive.
 - A program that ended by itself just before STFD closed it is no longer listed as a problem.
+- Two changes made quickly after each other no longer lose the first one on screen.
 - Long names and paths wrap instead of ending in "...".
 
 ## [1.0.1] - 2026-10-17

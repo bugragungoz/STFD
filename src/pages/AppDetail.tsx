@@ -12,7 +12,7 @@ import { Checkbox, Switch } from '../components/Switch';
 import { t } from '../i18n';
 import { errorMessage } from '../lib/errors';
 import { fileName, formatAgo, formatCountdown, formatDateTime, formatWait } from '../lib/format';
-import { appById, dropApp, now, putApp, statusOf } from '../state/apps';
+import { appById, dropApp, now, patchApp, putApp, statusOf } from '../state/apps';
 import { confirm } from '../state/dialogs';
 import { history, loadHistory } from '../state/history';
 import { openApp } from '../state/launch';
@@ -25,32 +25,21 @@ import { HistoryRow } from './History';
 const WAITS = [0, 10, 30, 60, 120, 300];
 const DELAYS = [0, 3, 5, 10];
 
-async function store(app: App, patch: Partial<App>): Promise<boolean> {
-  const next = { ...app, ...patch };
-  putApp(next);
-  try {
-    putApp(await api.updateApp(next));
-    return true;
-  } catch (e) {
-    putApp(app);
-    toast(errorMessage(e), { tone: 'warn' });
-    return false;
-  }
-}
-
 /**
  * Saves a change to the app; the screen shows it at once and settles on what was stored. Ctrl+Z puts
  * back what it changed and nothing else; when something was taken away (`removed`), a notice says so.
  */
 async function save(app: App, patch: Partial<App>, removed?: string): Promise<void> {
   const before = Object.fromEntries((Object.keys(patch) as (keyof App)[]).map((k) => [k, app[k]])) as Partial<App>;
-  if (!(await store(app, patch))) return;
+  try {
+    await patchApp(app.id, patch);
+  } catch (e) {
+    toast(errorMessage(e), { tone: 'warn' });
+    return;
+  }
   undoable(
     removed ? t('undo.removed', { name: removed }) : t('undo.changed', { name: app.name }),
-    async () => {
-      const current = appById(app.id);
-      if (current) await store(current, before);
-    },
+    () => patchApp(app.id, before),
     removed !== undefined,
   );
 }

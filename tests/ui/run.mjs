@@ -391,7 +391,24 @@ test('what was taken away comes back, with Undo and with Ctrl+Z', async () => {
   await service.waitFor();
   assert.equal(await service.getByRole('checkbox', { name: 'Stop after' }).isChecked(), false);
   await page.keyboard.press('Control+z');
-  await page.waitForFunction(() => [...document.querySelectorAll('.rule-row')].find((r) => r.textContent.includes('Domain Service')).querySelectorAll('input')[1].checked);
+  await page.waitForFunction(() => [...document.querySelectorAll('.rule-row')].find((r) => r.textContent.includes('Domain Service'))?.querySelectorAll('input')[1].checked);
+  await context.close();
+});
+
+test('quick changes all stay, also while the state is read again', async () => {
+  const { page, context } = await open();
+  await card(page, 'Circuit Simulator 14').click();
+  const boxes = page.locator('.rule-row input');
+  await boxes.first().waitFor();
+  const count = await boxes.count();
+  // The state is read every second and a change takes a moment to store: this goes on for both.
+  for (let i = 0; i < count; i++) {
+    await boxes.nth(i).uncheck();
+    await page.waitForTimeout(90);
+    for (let k = 0; k <= i; k++) assert.equal(await boxes.nth(k).isChecked(), false, `box ${k} after change ${i}`);
+  }
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.rule-row input:checked').count(), 0);
   await context.close();
 });
 

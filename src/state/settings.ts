@@ -24,16 +24,30 @@ export async function loadSettings(): Promise<void> {
   settings.value = await api.getSettings();
 }
 
-/** Saves a change; the screen updates at once and settles on what the Rust side stored. */
+let queue: Promise<unknown> = Promise.resolve();
+let saving = 0;
+
+/**
+ * Saves a change; the screen updates at once and settles on what the Rust side stored. Quick changes
+ * are stored one after another, and only the answer to the last one is shown.
+ */
 export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const before = settings.value;
   if (!before) return;
-  settings.value = { ...before, ...patch };
+  const next = { ...before, ...patch };
+  settings.value = next;
+  saving++;
+  const stored = queue.then(() => api.setSettings(next));
+  queue = stored.catch(() => {});
   try {
-    settings.value = await api.setSettings({ ...before, ...patch });
+    const got = await stored;
+    if (saving === 1) settings.value = got;
   } catch (e) {
-    settings.value = before;
+    const old = Object.fromEntries((Object.keys(patch) as (keyof Settings)[]).map((k) => [k, before[k]])) as Partial<Settings>;
+    if (settings.value) settings.value = { ...settings.value, ...old };
     throw e;
+  } finally {
+    saving--;
   }
 }
 
