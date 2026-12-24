@@ -1,123 +1,82 @@
-# STFD
+> [!WARNING]
+> **Not used day to day yet.** STFD passes its automated tests, on a real Windows too: programs closed or ended, a service started and stopped, and the built app opened the way its shortcut opens it. It has not been tried with many real programs. If something does not work, please open an issue.
 
-<img src="src-tauri/icons/128x128.png" align="left" width="96" height="96" alt="">
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="96" alt="STFD logo: a program with the two things that come and go with it, in green">
+</p>
 
-**Shut The Fluff Down.** Opens a program with the services it needs, and closes what it leaves
-behind: the fluff.
+<h1 align="center">STFD</h1>
+<p align="center"><b>Shut The Fluff Down</b> - opens a program with the services it needs, and closes what it leaves behind.</p>
 
-STFD is a Windows app for programs that bring company: license servers, update services and
-helpers that start with Windows and keep running long after the program is closed. STFD's
-shortcut starts the program's services first, opens the program, and once it closes, stops the
-services and closes the helpers it left running.
+<p align="center">
+  <b>English</b> |
+  <a href="README.tr.md">Türkçe</a>
+</p>
 
-<br clear="left">
+<p align="center"><a href="https://github.com/bugragungoz/STFD/releases/latest"><b>Download</b></a> · <a href="CHANGELOG.md">Changes</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
-> **Not fully tested yet.** Version 1.0.0 is tested against a simulated Windows in the browser and,
-> on GitHub's Windows runners, against a real one: real programs closed politely or ended, a real
-> service started, stopped and given permissions, and the built app opened the way its shortcut
-> opens it. It has not been used day to day yet.
+![The Apps page: a circuit simulator about to have its leftovers closed, and a field solver with its license server still running](docs/images/apps.png)
 
-![The Apps page: a circuit simulator waiting 26 seconds before its leftovers close, a field solver with its license server still running](docs/images/apps.png)
+STFD is a Windows app for programs that bring company: license servers, update services and helpers
+that start with Windows and keep running long after the program is closed. Its shortcut starts the
+services, opens the program and, once the program closes, stops the services and closes the helpers.
 
-## What it does
+## Features
 
-- **Works from a folder.** Choose the folder a program is installed in, then the program to open.
-  Everything that runs from that folder, and every service whose program lives there, belongs to
-  the app. STFD also suggests the services of the same publisher in other folders (license
-  servers often sit apart from the program) and the vendor's folders elsewhere.
-- **Starts what the program needs.** Its shortcut starts the chosen services, waits until they
-  run, then opens the program. Services that start with Windows can be set to start only when
-  needed.
-- **Closes what it leaves.** After the program closes and a wait you choose (30 seconds by
-  default), STFD asks each leftover program to close, gives it time, ends it if it does not,
-  and stops the services, the ones that need others first. Opening the program again during the
-  wait keeps everything running.
-- **Asks Windows once.** Only administrators may start and stop services. Instead of running
-  everything as administrator, STFD asks once, when an app is saved, to let your account start
-  and stop those particular services. After that, opening and closing need no prompt.
-- **Leaves alone what is not the app's.** Windows' own programs, programs of other people signed in,
-  a service's process whose service the app does not stop, and anything another open app uses.
-- **Keeps a history.** Each time an app closes: what started, what stopped, what was closed, what
-  had to be ended and what did not work.
-- English and Turkish, light and dark theme, on the Bugra design system.
+- **Works from a folder:** choose where a program is installed; the programs and services in that folder belong to the app. Services of the same publisher elsewhere are suggested too.
+- **Starts what is needed:** the chosen services run before the program opens. Services that start with Windows can be set to start only when needed.
+- **Closes what is left:** after a wait (30 seconds by default) each leftover program is asked to close and ended only if it does not; then the services stop. Opening the program again during the wait keeps everything running.
+- **Asks for administrator rights once:** when an app is saved, not on every launch.
+- **Leaves the rest alone:** programs of Windows, of other people, of other services, and anything another open app uses.
+- **History:** what started, stopped, closed or did not work, each time.
+- English and Turkish, light and dark theme.
 
-![An app's page: its services with what STFD may do with them, the programs seen with it, folders, timing and shortcuts](docs/images/app.png)
-
-## Download
-
-From [Releases](https://github.com/bugragungoz/STFD/releases): the `.exe`
-installer (for your account) or the `.msi` (for every account). Windows 10 and 11, 64-bit.
-
-## Use
-
-1. **Add app**, then **Choose folder**: the program's own folder, usually its vendor's folder in
-   `C:\Program Files` or `C:\Program Files (x86)`. STFD refuses folders that hold unrelated
-   programs, such as Program Files itself.
-2. Pick the program to open; the likely one is first. Change the name if you like.
-3. Check the services that come and go with it. The ones in its folders and from the same publisher
-   are already checked.
-4. Choose where the shortcut goes (the desktop by default; the program's own desktop shortcut can be
-   put aside for it) and how long to wait after the program closes, then **Add app**. Windows asks
-   once for administrator rights if the services need it.
-5. Open the program from the new shortcut, and close it as usual.
-
-![Adding a circuit simulator: the services found in its vendor's folders, two of which start with Windows today](docs/images/add.png)
-
-**Watching apps opened another way.** A file, the Start menu or a taskbar pin opens a program
-without STFD. With **Settings > Also watch apps opened another way**, STFD starts with
-Windows, stays in the tray, notices those too and closes what they leave.
-
-## The permission it asks for
-
-A service's permissions are a list of entries saying who may do what. When an app is saved,
-STFD (started once with administrator rights, after Windows asks you) adds one entry to each of
-its services that lets **your account** query, start and stop that service, and nothing else. If
-you choose to, it also sets services that start with Windows to start by hand.
-
-Removing the app takes exactly that entry out again and restores how the services started, unless
-another app still uses them. Everything else on the service stays as it was. The old scripts needed
-"Run as administrator" on every launch, which also ran the program itself as administrator.
-
-## Where things are kept
-
-| What | Where |
+| An app's page | Adding an app |
 |---|---|
-| Apps and settings | `%APPDATA%\com.bugragungoz.stfd\apps.json`, `settings.json` |
-| History | `%LOCALAPPDATA%\com.bugragungoz.stfd\history.json` (the last 300 sessions) |
-| A program's own shortcuts STFD put aside | `%LOCALAPPDATA%\com.bugragungoz.stfd\shortcuts\` (back in place when the app is removed) |
-| Starting with Windows (only when watching apps opened another way) | `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `STFD` |
+| ![An app's page: its services, the programs seen with it and what happens now](docs/images/app.png) | ![Adding a circuit simulator: the services found in its vendor's folders](docs/images/add.png) |
 
 ![History: what STFD started, stopped, closed and ended each time](docs/images/history.png)
 
-## From the scripts
+## Installation
 
-This repository held two batch scripts, one for each of two engineering programs, that started a
-fixed list of services, opened the program from a fixed path, and stopped the services when its
-process ended. STFD does the same for any program without editing paths or service names, also
-closes the helpers left behind, and needs administrator rights once instead of on every launch. The
-scripts are in the history of this repository.
+1. Download **one** of these from [Releases](https://github.com/bugragungoz/STFD/releases/latest), for 64-bit Windows 10 or 11:
+   - `STFD_<version>_x64-setup.exe`: for your account only, no administrator rights (recommended).
+   - `STFD_<version>_x64_en-US.msi`: for every account.
+2. STFD is not code-signed. If SmartScreen asks: **More info** > **Run anyway**.
 
-## Build it yourself
+## Use
 
-```bash
-npm ci                    # the interface's packages
-npm run dev               # the app, with the window reloading as you edit
-npm run verify            # versions, translations, lint, colors, types and the interface's unit tests
-cargo test --workspace    # the Rust core and the app's shell
-npm run test:ui           # the built interface in Chromium against a simulated Windows
-npm run shots             # the screenshots above
-npm run build             # the installers (on Windows)
-```
+1. **Add app** > **Choose folder**: the program's own folder, usually its vendor's folder in `C:\Program Files`. Folders that hold unrelated programs are refused.
+2. Pick the program to open; the likely one is first.
+3. Check the services that come and go with it.
+4. Choose where the shortcut goes and how long to wait, then **Add app**.
+5. Open the program from the new shortcut, and close it as usual.
 
-`cargo test --workspace -- --include-ignored` also runs the tests against the real system: they
-create a test service, change the Run key and use this account's STFD folder (saved and put
-back), so they need administrator rights. CI runs them on a Windows runner.
+A file, the Start menu or a taskbar pin opens a program without STFD. To cover those too, turn on
+**Settings** > **Also watch apps opened another way**; STFD then starts with Windows and stays in the tray.
 
-`npm run dev:web` runs the interface alone in a browser, against the simulated Windows of
-`src/api/mock.ts`.
+## What it changes on your computer
+
+When an app is saved, STFD adds one entry to the permissions of each of its services that needs it. The
+entry lets **your account** query, start and stop that service, and nothing else. Removing the app
+takes the entry out again and restores how the service started, unless another app still uses it; then
+that happens when the other app is removed.
+
+| What | Where |
+|---|---|
+| Apps and settings | `%APPDATA%\com.bugragungoz.stfd\` |
+| History (the last 300 sessions) | `%LOCALAPPDATA%\com.bugragungoz.stfd\history.json` |
+| A program's own shortcuts put aside | `%LOCALAPPDATA%\com.bugragungoz.stfd\shortcuts\` (back in place when the app is removed) |
+| Starting with Windows, only while watching | `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`, value `STFD` |
+
+STFD has no account and no telemetry.
+
+## How it was made
+
+Rust, [Tauri](https://tauri.app) and [Preact](https://preactjs.com), built with the help of Claude, an AI
+model. It replaces two batch scripts that did this for one program each; they are in this repository's
+history. To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
 [MIT](LICENSE)
-
-STFD was built with the help of Claude, an AI model.

@@ -11,7 +11,7 @@ const server = await serve();
 const browser = await launch();
 
 async function shoot(name, { colorScheme = 'dark', scenario = '', steps = async () => {} } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme, locale: 'en-US' });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, colorScheme, locale: 'en-US' });
   const page = await context.newPage();
   await page.goto(`${server.url}?fast${scenario ? `&scenario=${scenario}` : ''}`);
   await page.getByRole('heading', { name: 'Apps', exact: true }).waitFor();
