@@ -13,4 +13,7 @@ What STFD may do, and what it must not:
   person's account query, start and stop them, or change when they start.
 - It never closes programs of Windows, of another person, or of a service the app does not stop.
   A way around any of this is a weakness.
-- It has no server and no telemetry, and does not go online by itself.
+- It has no server and no telemetry. When its window opens it asks github.com for the newest version,
+  unless that is turned off. An update is fetched and installed only after a click, and only if its
+  SHA-256 is the one GitHub names. That does not protect against a taken over GitHub account: STFD is
+  not code-signed.
