@@ -8,9 +8,10 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use stfd_core::candidates::{self, ExeFile};
 use stfd_core::elevated::{self, Change, Outcome, Request};
-use stfd_core::model::{App, Moved, Problem, ServiceRule, StartType};
+use stfd_core::model::{App, Moved, Problem, ServiceOriginal, ServiceRule, StartType};
 use stfd_core::paths::{self, FolderProblem};
 use stfd_core::services::{ServiceInfo, Suggested};
+use stfd_core::store::move_file;
 use stfd_core::windows::{autostart, folders, icon, launch, services, shortcut, version};
 use stfd_core::{new_id, now_ms};
 
@@ -257,14 +258,10 @@ fn build(shared: &Shared, draft: &Draft) -> Res<App> {
             },
             start: s.start,
             stop: s.stop,
-            original: existing
-                .as_ref()
-                .and_then(|e| e.service(&s.name))
-                .map(|r| r.original.clone())
-                .unwrap_or_default(),
+            original: ServiceOriginal::default(),
         })
         .collect();
-    Ok(App {
+    let mut app = App {
         id: existing.as_ref().map(|e| e.id.clone()).unwrap_or_else(new_id),
         name: name.to_string(),
         program,
@@ -276,10 +273,15 @@ fn build(shared: &Shared, draft: &Draft) -> Res<App> {
         wait_seconds: draft.wait_seconds.map(|w| w.min(3600)),
         services_delay_seconds: draft.services_delay_seconds.min(120),
         close_programs: draft.close_programs,
+        former: Vec::new(),
         shortcuts: existing.as_ref().map(|e| e.shortcuts.clone()).unwrap_or_default(),
         seen: existing.as_ref().map(|e| e.seen.clone()).unwrap_or_default(),
         created_at: existing.as_ref().map(|e| e.created_at).unwrap_or_else(now_ms),
-    })
+    };
+    if let Some(before) = &existing {
+        app.keep_originals(before);
+    }
+    Ok(app)
 }
 
 /// Runs the elevated step for `changes`; the outcomes, or how it did not happen.
@@ -324,12 +326,7 @@ fn needed_changes(app: &App, manual: &[String]) -> Vec<Change> {
 fn apply_outcomes(app: &mut App, outcomes: &[Outcome]) -> Vec<Problem> {
     let mut problems = Vec::new();
     for o in outcomes {
-        if let Some(rule) = app.services.iter_mut().find(|r| r.name.eq_ignore_ascii_case(&o.name)) {
-            rule.original.granted |= o.original.granted;
-            if rule.original.start_type.is_none() {
-                rule.original.start_type = o.original.start_type;
-            }
-        }
+        app.take_original(&o.name, &o.original);
         if let Some(e) = &o.error {
             problems.push(Problem {
                 what: o.name.clone(),
@@ -477,7 +474,7 @@ pub fn make_shortcuts(
         }
         let _ = std::fs::create_dir_all(&backup);
         let to = backup.join(paths::file_name(r));
-        match std::fs::rename(r, &to) {
+        match move_file(Path::new(r), &to) {
             Ok(()) => app.shortcuts.moved.push(Moved {
                 from: r.clone(),
                 to: to.to_string_lossy().to_string(),
@@ -561,7 +558,7 @@ pub fn remove(shared: &Shared, id: &str) -> Res<RemoveOutcome> {
         }
     }
     for m in &app.shortcuts.moved {
-        if Path::new(&m.from).exists() || std::fs::rename(&m.to, &m.from).is_err() {
+        if Path::new(&m.from).exists() || move_file(Path::new(&m.to), Path::new(&m.from)).is_err() {
             problems.push(Problem {
                 what: paths::file_name(&m.from).to_string(),
                 code: "shortcut_not_restored".into(),
@@ -572,9 +569,7 @@ pub fn remove(shared: &Shared, id: &str) -> Res<RemoveOutcome> {
 
     let others: Vec<App> = shared.apps().into_iter().filter(|a| a.id != id).collect();
     let changes: Vec<Change> = app
-        .services
-        .iter()
-        .filter(|r| !r.original.is_empty())
+        .changed_services()
         .filter(|r| !others.iter().any(|o| o.service(&r.name).is_some()))
         .map(|r| Change {
             name: r.name.clone(),
@@ -603,6 +598,12 @@ pub fn remove(shared: &Shared, id: &str) -> Res<RemoveOutcome> {
 
     let mut apps = crate::state::lock(&shared.apps);
     apps.retain(|a| a.id != id);
+    // A service another app still uses stays as it is; that app puts it back when it is removed.
+    for rule in app.changed_services() {
+        if let Some(other) = apps.iter_mut().find(|a| a.service(&rule.name).is_some()) {
+            other.take_original(&rule.name, &rule.original);
+        }
+    }
     shared
         .store
         .save_apps(&apps)

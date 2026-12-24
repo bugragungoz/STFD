@@ -77,19 +77,25 @@ fn step(handle: &AppHandle, shared: &Arc<Shared>, cache: &mut process::PathCache
     // Apps opened another way: followed from now on, their services started late.
     if settings.watch_always {
         for a in &apps {
-            let followed = lock(&shared.sessions).contains_key(&a.id);
-            if followed || !a.is_open(&snap.procs, own) {
+            if !a.is_open(&snap.procs, own) {
                 continue;
             }
-            lock(&shared.sessions).insert(
-                a.id.clone(),
-                Live {
-                    session: Session::adopted(&a.id, now),
-                    problems: Vec::new(),
-                    not_opened: false,
-                    launching: false,
-                },
-            );
+            {
+                // One lock for looking and adding: the shortcut may be opening the app right now.
+                let mut sessions = lock(&shared.sessions);
+                if sessions.contains_key(&a.id) {
+                    continue;
+                }
+                sessions.insert(
+                    a.id.clone(),
+                    Live {
+                        session: Session::adopted(&a.id, now),
+                        problems: Vec::new(),
+                        not_opened: false,
+                        launching: false,
+                    },
+                );
+            }
             let names = plan::to_start(a, &snap);
             if !names.is_empty() {
                 let (shared, known, id) = (shared.clone(), snap.services.clone(), a.id.clone());
@@ -222,6 +228,28 @@ pub fn preview(shared: &Shared, id: &str) -> Option<plan::Plan> {
     Some(plan::cleanup(&app, &snap, &ctx))
 }
 
+/// What runs now, with what each service needs. Processes and services are only useful together:
+/// without the services, a service's process would look like a program left running.
+fn read_system() -> Option<Snapshot> {
+    for attempt in 0..3 {
+        if attempt > 0 {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        match (
+            process::PathCache::default().processes(),
+            services::states_with_dependencies(),
+        ) {
+            (Ok(procs), Ok(services)) => return Some(Snapshot { procs, services }),
+            (procs, services) => trace!(
+                "reading the system failed: processes {:?}, services {:?}",
+                procs.err(),
+                services.err()
+            ),
+        }
+    }
+    None
+}
+
 /// Closes what the app left, writes it to History and ends the session.
 pub fn cleanup(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<HistoryEntry> {
     let app = shared.app(id)?;
@@ -230,10 +258,18 @@ pub fn cleanup(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<His
     let own = process::own_pid();
     let own_session = process::session_of(own);
 
-    let snap = Snapshot {
-        procs: process::PathCache::default().processes().unwrap_or_default(),
-        services: services::states_with_dependencies().unwrap_or_default(),
-    };
+    let read = read_system();
+    let could_read = read.is_some();
+    // Nothing read, nothing closed.
+    let snap = read.unwrap_or_default();
+    // Opened again in the moment before the cleanup: follow it instead.
+    if live.session.trigger != Trigger::Manual && app.is_open(&snap.procs, own) {
+        if let Some(live) = lock(&shared.sessions).get_mut(id) {
+            live.session.reopened(now_ms());
+        }
+        trace!("{id}: opened again before the cleanup");
+        return None;
+    }
     let apps = shared.apps();
     let others = others_open(shared, &apps, &snap, id);
     let ctx = Context {
@@ -253,10 +289,13 @@ pub fn cleanup(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<His
         &snap.services,
         Duration::from_secs(settings.polite_seconds.into()),
         || {
-            let again = Snapshot {
-                procs: process::PathCache::default().processes().unwrap_or_default(),
-                services: services::states().unwrap_or_default(),
+            let Some(again) = read_system() else {
+                return Vec::new();
             };
+            // Opened again meanwhile: these are the person's programs now, not leftovers.
+            if app.is_open(&again.procs, own) {
+                return Vec::new();
+            }
             plan::cleanup(&app, &again, &ctx).programs
         },
     );
@@ -264,7 +303,15 @@ pub fn cleanup(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<His
     let mut problems = live.problems.clone();
     problems.extend(done.problems.iter().cloned());
     problems.extend(plan.skipped.iter().filter_map(problem_of));
-    let outcome = if live.not_opened {
+    if !could_read {
+        problems.push(Problem {
+            what: app.name.clone(),
+            code: "read_failed".into(),
+            detail: String::new(),
+        });
+    }
+    // A second click that failed or was cancelled does not undo that the program was open.
+    let outcome = if live.not_opened && live.session.opened_at.is_none() {
         Outcome::NotOpened
     } else if plan.is_empty() {
         Outcome::Nothing
@@ -370,7 +417,7 @@ fn launch_now(handle: &AppHandle, shared: &Arc<Shared>, app: &App) {
             Some(live) if live.launching => return,
             Some(live) if live.session.is_cleaning() => {
                 drop(sessions);
-                if now_ms() - started_waiting > 120_000 {
+                if now_ms().saturating_sub(started_waiting) > 120_000 {
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(300));
@@ -448,8 +495,14 @@ pub fn close_now(handle: &AppHandle, shared: &Arc<Shared>, id: &str) -> Option<H
 
 /// "Leave it running": no cleanup this time.
 pub fn keep_running(shared: &Shared, id: &str) {
-    let Some(live) = lock(&shared.sessions).remove(id) else {
-        return;
+    let live = {
+        let mut sessions = lock(&shared.sessions);
+        // Too late once the cleanup runs: it writes its own entry.
+        if sessions.get(id).is_none_or(|l| l.session.is_cleaning()) {
+            return;
+        }
+        let Some(live) = sessions.remove(id) else { return };
+        live
     };
     let Some(app) = shared.app(id) else { return };
     let _ = shared.store.add_history(HistoryEntry {

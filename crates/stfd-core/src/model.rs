@@ -108,6 +108,9 @@ pub struct App {
     /// Close the programs left running from the folders.
     #[serde(default = "yes")]
     pub close_programs: bool,
+    /// Services taken off the app that STFD had changed: put back when the app is removed.
+    #[serde(default)]
+    pub former: Vec<ServiceRule>,
     #[serde(default)]
     pub shortcuts: Shortcuts,
     /// Programs seen running with the app, most recent first, for choosing what else to close.
@@ -176,6 +179,38 @@ impl App {
 
     pub fn service(&self, name: &str) -> Option<&ServiceRule> {
         self.services.iter().find(|s| s.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Takes over what STFD changed on services from the app as it was before an edit: a service
+    /// still in the app keeps its record, one taken off is remembered in `former`.
+    pub fn keep_originals(&mut self, before: &App) {
+        self.former.clear();
+        for rule in before.changed_services() {
+            if !self.take_original(&rule.name, &rule.original) {
+                self.former.push(rule.clone());
+            }
+        }
+    }
+
+    /// The services STFD changed for this app, the ones taken off it since included.
+    pub fn changed_services(&self) -> impl Iterator<Item = &ServiceRule> {
+        self.services
+            .iter()
+            .chain(&self.former)
+            .filter(|r| !r.original.is_empty())
+    }
+
+    /// Remembers a change made for another app that uses the same service, so removing this one
+    /// puts it back. False when this app does not have the service.
+    pub fn take_original(&mut self, name: &str, original: &ServiceOriginal) -> bool {
+        let Some(rule) = self.services.iter_mut().find(|s| s.name.eq_ignore_ascii_case(name)) else {
+            return false;
+        };
+        rule.original.granted |= original.granted;
+        if rule.original.start_type.is_none() {
+            rule.original.start_type = original.start_type;
+        }
+        true
     }
 }
 
@@ -307,6 +342,7 @@ mod tests {
             wait_seconds: None,
             services_delay_seconds: 3,
             close_programs: true,
+            former: vec![],
             shortcuts: Shortcuts::default(),
             seen: vec![],
             created_at: 0,
@@ -376,6 +412,57 @@ mod tests {
         app.remember(&many);
         assert_eq!(app.seen.len(), SEEN_MAX);
         assert_eq!(app.seen[0], "C:\\p0.exe");
+    }
+
+    fn changed(name: &str) -> ServiceRule {
+        ServiceRule {
+            name: name.into(),
+            display: name.into(),
+            start: true,
+            stop: true,
+            original: ServiceOriginal {
+                start_type: Some(StartType::Automatic),
+                granted: true,
+            },
+        }
+    }
+
+    #[test]
+    fn a_service_taken_off_an_app_is_still_put_back_later() {
+        let mut before = simulator();
+        before.services = vec![changed("Lic"), changed("Upd")];
+
+        let mut edited = simulator();
+        edited.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("lic")
+        }];
+        edited.keep_originals(&before);
+        assert_eq!(edited.services[0].original, before.services[0].original);
+        assert_eq!(edited.former, vec![changed("Upd")]);
+        assert_eq!(edited.changed_services().count(), 2);
+
+        // Added again: the record goes back to the service.
+        let mut again = simulator();
+        again.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("Upd")
+        }];
+        again.keep_originals(&edited);
+        assert_eq!(again.services[0].original, changed("Upd").original);
+        assert_eq!(again.former.len(), 1, "Lic is the one taken off now");
+    }
+
+    #[test]
+    fn a_shared_service_hands_its_record_to_the_app_that_stays() {
+        let mut other = simulator();
+        other.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("Lic")
+        }];
+        assert!(other.take_original("LIC", &changed("Lic").original));
+        assert_eq!(other.services[0].original, changed("Lic").original);
+        assert!(!other.take_original("Upd", &changed("Upd").original));
     }
 
     #[test]

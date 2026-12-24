@@ -28,6 +28,8 @@ export interface App {
   waitSeconds: number | null;
   servicesDelaySeconds: number;
   closePrograms: boolean;
+  /** Services taken off the app that STFD had changed: put back when the app is removed. */
+  former?: ServiceRule[];
   shortcuts: { made: string[]; moved: { from: string; to: string }[] };
   seen: string[];
   createdAt: number;

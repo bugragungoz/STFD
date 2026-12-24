@@ -6,8 +6,9 @@ use crate::model::{App, HistoryEntry, Settings};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// How many sessions the history keeps.
 pub const HISTORY_MAX: usize = 300;
@@ -15,6 +16,8 @@ pub const HISTORY_MAX: usize = 300;
 pub struct Store {
     config: PathBuf,
     data: PathBuf,
+    /// Held while the history changes: two apps may finish closing at the same time.
+    history: Mutex<()>,
 }
 
 impl Store {
@@ -22,6 +25,7 @@ impl Store {
         Self {
             config: config.into(),
             data: data.into(),
+            history: Mutex::new(()),
         }
     }
 
@@ -55,6 +59,7 @@ impl Store {
     }
 
     pub fn add_history(&self, entry: HistoryEntry) -> io::Result<Vec<HistoryEntry>> {
+        let _one_at_a_time = self.history.lock().unwrap_or_else(|e| e.into_inner());
         let mut all = self.history();
         all.insert(0, entry);
         all.truncate(HISTORY_MAX);
@@ -63,6 +68,7 @@ impl Store {
     }
 
     pub fn clear_history(&self) -> io::Result<()> {
+        let _one_at_a_time = self.history.lock().unwrap_or_else(|e| e.into_inner());
         write(&self.data.join("history.json"), &Vec::<HistoryEntry>::new())
     }
 }
@@ -70,10 +76,10 @@ impl Store {
 /// Reads a JSON file; a missing file gives the default, an unreadable one is renamed to `.bad`
 /// (kept for a look) and gives the default.
 pub fn read<T: DeserializeOwned + Default>(path: &Path) -> T {
-    let Ok(text) = fs::read_to_string(path) else {
+    let Ok(bytes) = fs::read(path) else {
         return T::default();
     };
-    match serde_json::from_str(&text) {
+    match serde_json::from_slice(&bytes) {
         Ok(v) => v,
         Err(_) => {
             let _ = fs::rename(path, path.with_extension("json.bad"));
@@ -82,14 +88,29 @@ pub fn read<T: DeserializeOwned + Default>(path: &Path) -> T {
     }
 }
 
-/// Writes JSON to `path.tmp`, then replaces `path` with it.
+/// Moves a file, to another drive too (a desktop may be on one), where Windows cannot rename it.
+pub fn move_file(from: &Path, to: &Path) -> io::Result<()> {
+    if fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    fs::copy(from, to)?;
+    fs::remove_file(from).inspect_err(|_| {
+        // Still in its old place: do not leave a second one.
+        let _ = fs::remove_file(to);
+    })
+}
+
+/// Writes JSON to `path.tmp`, then replaces `path` with it once it is on the disk.
 pub fn write<T: Serialize + ?Sized>(path: &Path, value: &T) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
     let tmp = path.with_extension("json.tmp");
     let text = serde_json::to_string_pretty(value).map_err(io::Error::other)?;
-    fs::write(&tmp, text)?;
+    let mut file = fs::File::create(&tmp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+    drop(file);
     fs::rename(&tmp, path)
 }
 
@@ -153,6 +174,37 @@ mod tests {
     }
 
     #[test]
+    fn apps_that_finish_together_all_reach_the_history() {
+        let dir = temp();
+        let store = Store::new(&dir, &dir);
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let store = &store;
+                s.spawn(move || {
+                    for i in 0..10 {
+                        store.add_history(entry(&format!("{t}-{i}"))).unwrap();
+                    }
+                });
+            }
+        });
+        assert_eq!(store.history().len(), 80);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_file_moves() {
+        let dir = temp();
+        let (from, to) = (dir.join("a.lnk"), dir.join("b.lnk"));
+        fs::write(&from, "x").unwrap();
+        move_file(&from, &to).unwrap();
+        assert!(!from.exists());
+        assert_eq!(fs::read_to_string(&to).unwrap(), "x");
+        assert!(move_file(&from, &to).is_err(), "nothing to move");
+        assert_eq!(fs::read_to_string(&to).unwrap(), "x", "what is there stays");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn an_unreadable_file_is_set_aside() {
         let dir = temp();
         let store = Store::new(&dir, &dir);
@@ -160,6 +212,11 @@ mod tests {
         assert!(store.apps().is_empty());
         assert!(dir.join("apps.json.bad").exists());
         assert!(!dir.join("apps.json").exists());
+
+        // Not even text: set aside as well, so the next save does not write over it.
+        fs::write(dir.join("settings.json"), [0xff, 0xfe, 0x00]).unwrap();
+        assert_eq!(store.settings(), Settings::default());
+        assert!(dir.join("settings.json.bad").exists());
         let _ = fs::remove_dir_all(dir);
     }
 }

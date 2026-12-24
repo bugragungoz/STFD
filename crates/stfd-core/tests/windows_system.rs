@@ -81,6 +81,7 @@ fn app(folder: &str, program: &str) -> App {
         wait_seconds: Some(0),
         services_delay_seconds: 0,
         close_programs: true,
+        former: vec![],
         shortcuts: Default::default(),
         seen: vec![],
         created_at: 0,
@@ -219,6 +220,29 @@ fn leftovers_close_when_asked_or_are_ended_and_other_programs_stay() {
         procs.iter().any(|p| p.pid == _other.0.id()),
         "the other program still runs"
     );
+}
+
+#[test]
+#[ignore = "starts and ends programs; run with --include-ignored on Windows"]
+fn a_program_that_ended_before_it_was_closed_is_not_a_problem() {
+    let temp = Temp::new("gone");
+    let path = temp.program("App\\gone.exe");
+    let mut gone = run(&path, "background");
+    let pid = gone.0.id();
+    gone.0.kill().unwrap();
+    gone.0.wait().unwrap();
+    let plan = plan::Plan {
+        programs: vec![plan::Target {
+            pid,
+            name: "gone.exe".into(),
+            path,
+            windowed: false,
+        }],
+        ..plan::Plan::default()
+    };
+    let done = execute::close(&plan, &[], Duration::from_secs(1), Vec::new);
+    assert!(done.problems.is_empty(), "{:?}", done.problems);
+    assert!(done.ended.is_empty());
 }
 
 /// A test service running a copy of the fixture, deleted at the end.

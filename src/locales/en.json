@@ -359,6 +359,7 @@
     "service_process": "left running because it runs the {detail} service",
     "other_user": "runs for another person on this computer",
     "missing": "this service is not on this computer any more",
+    "read_failed": "what runs could not be read from Windows, so nothing was closed",
     "permission_failed": "permission could not be changed: {detail}",
     "shortcut_failed": "the shortcut could not be made: {detail}",
     "shortcut_not_restored": "the original shortcut could not be put back; it is in {detail}"

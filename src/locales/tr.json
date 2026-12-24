@@ -359,6 +359,7 @@
     "service_process": "{detail} hizmetini çalıştırdığı için açık bırakıldı",
     "other_user": "bu bilgisayardaki başka bir kişi için çalışıyor",
     "missing": "bu hizmet artık bu bilgisayarda yok",
+    "read_failed": "çalışanlar Windows'tan okunamadı, bu yüzden hiçbir şey kapatılmadı",
     "permission_failed": "izin değiştirilemedi: {detail}",
     "shortcut_failed": "kısayol oluşturulamadı: {detail}",
     "shortcut_not_restored": "asıl kısayol geri konamadı; şurada duruyor: {detail}"
