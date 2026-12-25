@@ -1,5 +1,5 @@
 > [!WARNING]
-> **Henüz günlük kullanımda denenmedi.** STFD otomatik testlerinden geçiyor, gerçek bir Windows üzerinde de: programların kapatılması ve sonlandırılması, bir hizmetin başlatılıp durdurulması, derlenen uygulamanın kısayolundan açılması. Ama çok sayıda gerçek programla denenmedi, uygulamanın içinden güncelleme de GitHub üzerinden denenmedi. Çalışmayan bir şey olursa issue açabilirsiniz.
+> STFD henüz çok sayıda gerçek programla denenmedi, uygulamanın içinden güncelleme de denenmedi. Çalışmayan bir şey olursa [issue](https://github.com/bugragungoz/STFD/issues) açabilirsiniz.
 
 <p align="center">
   <img src="src-tauri/icons/128x128@2x.png" width="96" alt="STFD logosu: bir program ve onunla gelip giden iki şey, yeşil renkte">
@@ -48,16 +48,13 @@ Görseller İngilizce arayüzü ve uydurma programları gösterir.
    - `STFD-<sürüm>-setup.exe`: yalnızca sizin hesabınıza kurulur, yönetici izni istemez (önerilen).
    - `STFD-<sürüm>-x64.msi`: bütün hesaplara kurulur.
    - `STFD-<sürüm>.exe`: tek dosya, kurulum gerekmez.
-
-   1.0.1 ve öncesinde yalnızca ilk ikisi var, adları biraz farklı.
 2. STFD'nin dijital imzası yok. SmartScreen sorarsa: **Ek bilgi** > **Yine de çalıştır**.
 3. STFD'yi açın, **İlk uygulamanızı ekleyin** düğmesine basın ve dört adımı izleyin. Gerisi [kılavuzda](docs/MANUAL.tr.md).
 
 ## Nasıl yapıldı
 
 Rust, [Tauri](https://tauri.app) ve [Preact](https://preactjs.com) ile, bir yapay zekâ modeli olan Claude'un
-yardımıyla yapıldı. Aynı işi birer program için yapan iki batch betiğinin yerini aldı; betikler bu reponun
-geçmişinde duruyor.
+yardımıyla yapıldı. Aynı işi birer program için yapan iki batch betiğinin yerini aldı.
 
 ## Lisans
 

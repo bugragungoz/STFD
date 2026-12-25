@@ -1,5 +1,5 @@
 > [!WARNING]
-> **Not used day to day yet.** STFD passes its automated tests, on a real Windows too: programs closed or ended, a service started and stopped, and the built app opened the way its shortcut opens it. It has not been tried with many real programs, and updating from inside the app has not been tried through GitHub. If something does not work, please open an issue.
+> STFD has not been tried with many real programs yet, and updating from inside the app has not been tried. If something does not work, please open an [issue](https://github.com/bugragungoz/STFD/issues).
 
 <p align="center">
   <img src="src-tauri/icons/128x128@2x.png" width="96" alt="STFD logo: a program with the two things that come and go with it, in green">
@@ -47,16 +47,13 @@ The pictures show made-up programs.
    - `STFD-<version>-setup.exe`: for your account only, no administrator rights (recommended).
    - `STFD-<version>-x64.msi`: for every account.
    - `STFD-<version>.exe`: one file, no installation.
-
-   Version 1.0.1 and older have only the first two, under slightly different names.
 2. STFD is not code-signed. If SmartScreen asks: **More info** > **Run anyway**.
 3. Open STFD, choose **Add your first app** and follow the four steps. The [manual](docs/MANUAL.md) has the rest.
 
 ## How it was made
 
 Rust, [Tauri](https://tauri.app) and [Preact](https://preactjs.com), built with the help of Claude, an AI
-model. It replaces two batch scripts that did this for one program each; they are in this repository's
-history.
+model. It replaces two batch scripts that did this for one program each.
 
 ## License
 
