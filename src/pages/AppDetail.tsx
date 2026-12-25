@@ -6,34 +6,42 @@ import { Button } from '../components/Button';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
-import { Note, SearchBox, Segmented } from '../components/Misc';
+import { FilePath, Note, SearchBox, Segmented, Steady } from '../components/Misc';
 import { PhaseBadge } from '../components/PhaseBadge';
 import { Checkbox, Switch } from '../components/Switch';
 import { t } from '../i18n';
 import { errorMessage } from '../lib/errors';
 import { fileName, formatAgo, formatCountdown, formatDateTime, formatWait } from '../lib/format';
-import { appById, dropApp, now, putApp, statusOf } from '../state/apps';
+import { appById, dropApp, now, patchApp, putApp, statusOf } from '../state/apps';
 import { confirm } from '../state/dialogs';
 import { history, loadHistory } from '../state/history';
+import { openApp } from '../state/launch';
 import { settings } from '../state/settings';
 import { toast } from '../state/toasts';
 import { openId, showPage } from '../state/ui';
-import { openApp } from './Apps';
+import { undoable } from '../state/undo';
 import { HistoryRow } from './History';
 
 const WAITS = [0, 10, 30, 60, 120, 300];
 const DELAYS = [0, 3, 5, 10];
 
-/** Saves a change to the app; the screen shows it at once and settles on what was stored. */
-async function save(app: App, patch: Partial<App>): Promise<void> {
-  const next = { ...app, ...patch };
-  putApp(next);
+/**
+ * Saves a change to the app; the screen shows it at once and settles on what was stored. Ctrl+Z puts
+ * back what it changed and nothing else; when something was taken away (`removed`), a notice says so.
+ */
+async function save(app: App, patch: Partial<App>, removed?: string): Promise<void> {
+  const before = Object.fromEntries((Object.keys(patch) as (keyof App)[]).map((k) => [k, app[k]])) as Partial<App>;
   try {
-    putApp(await api.updateApp(next));
+    await patchApp(app.id, patch);
   } catch (e) {
-    putApp(app);
     toast(errorMessage(e), { tone: 'warn' });
+    return;
   }
+  undoable(
+    removed ? t('undo.removed', { name: removed }) : t('undo.changed', { name: app.name }),
+    () => patchApp(app.id, before),
+    removed !== undefined,
+  );
 }
 
 function inside(path: string, folder: string): boolean {
@@ -78,7 +86,7 @@ function StatusCard({ app }: { app: App }) {
       </div>
       <p class="card-text">{text}</p>
       {phase?.kind === 'closing' ? (
-        <div class="actions">
+        <div class="row">
           <Button variant="primary" icon="stop" onClick={() => void api.closeNow(app.id).catch((e) => toast(errorMessage(e), { tone: 'warn' }))}>
             {t('app.closeNow')}
           </Button>
@@ -99,11 +107,12 @@ function StatusCard({ app }: { app: App }) {
           <ul class="plain-list">
             {running.map((r) => (
               <li key={r.pid} class="plain-row">
-                <Icon name={r.windowed ? 'window' : 'services'} size={16} class="muted" />
-                <span class="truncate">{r.name}</span>
+                <Icon name={r.windowed ? 'window' : 'services'} class="muted" />
+                <span class="path-text">
+                  <span class="wrap">{r.name}</span>
+                  <FilePath path={r.path} />
+                </span>
                 {r.windowed ? <span class="badge">{t('app.running.window')}</span> : null}
-                <span class="grow" />
-                <span class="muted mono small truncate path-tail">{r.path}</span>
               </li>
             ))}
           </ul>
@@ -136,14 +145,14 @@ export function AddServiceDialog({ app, onClose, onAdd }: { app: { folders: stri
             <li key={s.name}>
               <button type="button" class="pick-row" onClick={() => onAdd(s)}>
                 <span class="pick-text">
-                  <strong class="truncate">{s.display}</strong>
-                  <span class="muted small truncate">
+                  <strong class="wrap">{s.display}</strong>
+                  <span class="muted small wrap">
                     <span class="mono">{s.name}</span>
                     {s.company ? ` · ${s.company}` : ''}
                   </span>
                 </span>
                 {serviceState(s.state)}
-                <Icon name="plus" size={16} />
+                <Icon name="plus" />
               </button>
             </li>
           ))}
@@ -182,7 +191,7 @@ function ServicesCard({ app }: { app: App }) {
         <h2 class="card-title" id="services-title">
           {t('app.services.title')}
         </h2>
-        <Button size="sm" icon="plus" onClick={() => setAdding(true)}>
+        <Button icon="plus" onClick={() => setAdding(true)}>
           {t('app.services.add')}
         </Button>
       </div>
@@ -202,8 +211,8 @@ function ServicesCard({ app }: { app: App }) {
             return (
               <li key={r.name} class="rule-row">
                 <span class="rule-text">
-                  <strong class="truncate">{r.display}</strong>
-                  <span class="mono muted small truncate">{r.name}</span>
+                  <strong class="wrap">{r.display}</strong>
+                  <span class="mono muted small wrap">{r.name}</span>
                 </span>
                 {serviceState(s ? s.state : 'stopped')}
                 <span class="rule-checks">
@@ -211,10 +220,10 @@ function ServicesCard({ app }: { app: App }) {
                   <Checkbox checked={r.stop} onChange={(v) => setRule(r.name, { stop: v })} label={t('app.services.stop')} />
                 </span>
                 <IconButton
-                  size="sm"
+                 
                   icon="trash"
                   label={t('app.services.remove', { name: r.display })}
-                  onClick={() => void save(app, { services: app.services.filter((x) => x.name !== r.name) })}
+                  onClick={() => void save(app, { services: app.services.filter((x) => x.name !== r.name) }, r.display)}
                 />
               </li>
             );
@@ -261,9 +270,10 @@ function ProgramsCard({ app }: { app: App }) {
             {seen.map((p) => (
               <li key={p} class="plain-row">
                 <Checkbox checked={app.closePrograms && closes(app, p)} disabled={!app.closePrograms} onChange={(v) => toggle(p, v)} label={t('app.programs.closeNamed', { name: fileName(p) })} hideLabel />
-                <span class="truncate">{fileName(p)}</span>
-                <span class="grow" />
-                <span class="muted mono small truncate path-tail">{p}</span>
+                <span class="path-text">
+                  <span class="wrap">{fileName(p)}</span>
+                  <FilePath path={p} />
+                </span>
               </li>
             ))}
           </ul>
@@ -296,7 +306,7 @@ function FoldersCard({ app }: { app: App }) {
         <h2 class="card-title" id="folders-title">
           {t('app.folders.title')}
         </h2>
-        <Button size="sm" icon="plus" onClick={() => void add()}>
+        <Button icon="plus" onClick={() => void add()}>
           {t('app.folders.add')}
         </Button>
       </div>
@@ -304,11 +314,12 @@ function FoldersCard({ app }: { app: App }) {
       <ul class="plain-list">
         {app.folders.map((f) => (
           <li key={f} class="plain-row">
-            <Icon name="folder" size={16} class="muted" />
-            <span class="mono small truncate">{f}</span>
-            <span class="grow" />
-            <IconButton size="sm" icon="external" label={t('common.show')} onClick={() => void api.reveal(f)} />
-            {app.folders.length > 1 ? <IconButton size="sm" icon="trash" label={t('app.folders.remove', { folder: f })} onClick={() => void save(app, { folders: app.folders.filter((x) => x !== f) })} /> : null}
+            <Icon name="folder" class="muted" />
+            <span class="grow">
+              <FilePath path={f} />
+            </span>
+            <IconButton icon="external" label={t('common.show')} onClick={() => void api.reveal(f)} />
+            {app.folders.length > 1 ? <IconButton icon="trash" label={t('app.folders.remove', { folder: f })} onClick={() => void save(app, { folders: app.folders.filter((x) => x !== f) }, f)} /> : null}
           </li>
         ))}
       </ul>
@@ -324,26 +335,26 @@ function TimingCard({ app }: { app: App }) {
       <h2 class="card-title" id="timing-title">
         {t('app.timing.title')}
       </h2>
-      <div class="setting-row">
-        <span class="setting-label">{t('app.timing.wait', { name: app.name })}</span>
+      <div class="setting">
+        <span>{t('app.timing.wait', { name: app.name })}</span>
         <Segmented<W>
           label={t('app.timing.wait', { name: app.name })}
           value={app.waitSeconds == null ? 'default' : `${app.waitSeconds}`}
           options={[{ value: 'default', label: t('app.timing.default', { time: formatWait(fallback) }) }, ...WAITS.map((w) => ({ value: `${w}` as W, label: formatWait(w) }))]}
           onChange={(v) => void save(app, { waitSeconds: v === 'default' ? null : Number(v) })}
         />
-        <span class="setting-meta">{t('app.timing.waitHint')}</span>
+        <span class="note">{t('app.timing.waitHint')}</span>
       </div>
       {app.services.some((s) => s.start) ? (
-        <div class="setting-row">
-          <span class="setting-label">{t('app.timing.delay')}</span>
+        <div class="setting">
+          <span>{t('app.timing.delay')}</span>
           <Segmented<`${number}`>
             label={t('app.timing.delay')}
             value={`${app.servicesDelaySeconds}`}
             options={DELAYS.map((d) => ({ value: `${d}` as `${number}`, label: formatWait(d) }))}
             onChange={(v) => void save(app, { servicesDelaySeconds: Number(v) })}
           />
-          <span class="setting-meta">{t('app.timing.delayHint')}</span>
+          <span class="note">{t('app.timing.delayHint')}</span>
         </div>
       ) : null}
     </section>
@@ -377,20 +388,21 @@ function ShortcutsCard({ app }: { app: App }) {
         <ul class="plain-list">
           {app.shortcuts.made.map((m) => (
             <li key={m} class="plain-row">
-              <Icon name="link" size={16} class="muted" />
-              <span class="mono small truncate">{m}</span>
-              <span class="grow" />
-              <IconButton size="sm" icon="external" label={t('common.show')} onClick={() => void api.reveal(m)} />
+              <Icon name="link" class="muted" />
+              <span class="grow">
+              <FilePath path={m} />
+            </span>
+              <IconButton icon="external" label={t('common.show')} onClick={() => void api.reveal(m)} />
             </li>
           ))}
         </ul>
       ) : (
         <p class="muted small">{t('app.shortcuts.none')}</p>
       )}
-      <div class="inline-form">
+      <div class="row">
         <Checkbox checked={desktop} onChange={setDesktop} label={t('shortcut.desktop')} />
         <Checkbox checked={startMenu} onChange={setStartMenu} label={t('shortcut.startMenu')} />
-        <Button size="sm" icon="refresh" disabled={busy || (!desktop && !startMenu)} onClick={() => void make()}>
+        <Button icon="refresh" disabled={busy || (!desktop && !startMenu)} onClick={() => void make()}>
           {app.shortcuts.made.length ? t('app.shortcuts.remake') : t('app.shortcuts.make')}
         </Button>
       </div>
@@ -445,18 +457,18 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
       }
     >
       {!plan ? <p class="muted">{t('cleanup.reading')}</p> : null}
-      {empty ? <p class="bg-dialog-text">{t('cleanup.nothing', { name: app.name })}</p> : null}
+      {empty ? <p class="dialog-text">{t('cleanup.nothing', { name: app.name })}</p> : null}
       {plan && !empty ? (
-        <div class="review-groups">
-          <p class="review-intro">{t('cleanup.intro', { seconds: settings.value?.politeSeconds ?? 10 })}</p>
+        <div class="dialog-stack">
+          <p class="dialog-text">{t('cleanup.intro', { seconds: settings.value?.politeSeconds ?? 10 })}</p>
           {plan.programs.length ? (
             <div class="review-group">
               <h3>{t('cleanup.programs', { count: plan.programs.length })}</h3>
               <ul class="review-list">
                 {plan.programs.map((p) => (
                   <li key={p.pid} class="review-item">
-                    <span class="truncate">{p.name}</span>
-                    <span class="muted mono small truncate">{p.path}</span>
+                    <span class="wrap">{p.name}</span>
+                    <span class="muted mono small wrap can-select">{p.path}</span>
                   </li>
                 ))}
               </ul>
@@ -468,7 +480,7 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
               <ul class="review-list">
                 {plan.services.map((s) => (
                   <li key={s} class="review-item">
-                    <span class="truncate">{display(s)}</span>
+                    <span class="wrap">{display(s)}</span>
                     <span class="muted mono small">{s}</span>
                   </li>
                 ))}
@@ -481,8 +493,8 @@ function CleanupDialog({ app, onClose }: { app: App; onClose: () => void }) {
               <ul class="review-list">
                 {plan.skipped.map((s) => (
                   <li key={s.what} class="review-item">
-                    <span class="truncate">{s.what}</span>
-                    <span class="review-reason">{t(`skip.${s.reason.kind}`, { name: 'service' in s.reason ? s.reason.service : 'app' in s.reason ? s.reason.app : '' })}</span>
+                    <span class="wrap">{s.what}</span>
+                    <span class="muted small">{t(`skip.${s.reason.kind}`, { name: 'service' in s.reason ? s.reason.service : 'app' in s.reason ? s.reason.app : '' })}</span>
                   </li>
                 ))}
               </ul>
@@ -521,7 +533,7 @@ export function AppDetail() {
   const remove = async () => {
     const ok = await confirm({
       title: t('app.removeConfirm.title', { name: app.name }),
-      body: t('app.removeConfirm.body', { name: app.name }) + (app.services.some((s) => s.original.granted || s.original.startType) ? `\n\n${t('app.removeConfirm.services')}` : ''),
+      body: t('app.removeConfirm.body', { name: app.name }) + ([...app.services, ...(app.former ?? [])].some((s) => s.original.granted || s.original.startType) ? `\n\n${t('app.removeConfirm.services')}` : ''),
       confirmLabel: t('app.remove'),
       cancelLabel: t('common.cancel'),
       danger: true,
@@ -544,19 +556,19 @@ export function AppDetail() {
     <section class="view">
       <div class="view-body">
         <div>
-          <Button icon="back" variant="quiet" size="sm" onClick={() => showPage('apps')}>
+          <Button icon="back" variant="quiet" onClick={() => showPage('apps')}>
             {t('app.back')}
           </Button>
         </div>
         <header class="detail-head">
           <AppIcon path={app.program} name={app.name} size={56} />
           <div class="detail-title">
-            <h1 class="view-title">{app.name}</h1>
-            <span class="mono muted small truncate">{app.program}</span>
+            <h1>{app.name}</h1>
+            <FilePath path={app.program} />
           </div>
           <div class="page-actions">
             {idle || phase?.kind === 'closing' ? (
-              <Button variant="primary" icon="play" onClick={() => void openApp(app)}>
+              <Button variant={idle ? 'primary' : 'outline'} icon="play" onClick={() => void openApp(app)}>
                 {t('app.open')}
               </Button>
             ) : null}
@@ -570,7 +582,9 @@ export function AppDetail() {
             </Button>
           </div>
         </header>
-        <StatusCard app={app} />
+        <Steady key={app.id}>
+          <StatusCard app={app} />
+        </Steady>
         <div class="two-col">
           <div class="col">
             <ServicesCard app={app} />
@@ -588,7 +602,7 @@ export function AppDetail() {
               <h2 class="card-title" id="recent-title">
                 {t('app.history.title')}
               </h2>
-              <Button size="sm" variant="quiet" onClick={() => showPage('history')}>
+              <Button variant="quiet" onClick={() => showPage('history')}>
                 {t('app.history.all')}
               </Button>
             </div>

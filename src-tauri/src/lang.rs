@@ -54,6 +54,14 @@ impl Lang {
         }
     }
 
+    /// A second start found an STFD that does not answer.
+    pub fn hangs(self) -> &'static str {
+        match self {
+            Lang::En => "STFD is already running but does not answer. End it in Task Manager, then start it again.",
+            Lang::Tr => "STFD zaten çalışıyor ama yanıt vermiyor. Görev Yöneticisi'nden sonlandırıp yeniden başlatın.",
+        }
+    }
+
     /// The tray's tooltip: what STFD follows now.
     pub fn tooltip(self, open: &[String], closing: &[(String, u64)]) -> String {
         let mut lines = vec!["STFD".to_string()];

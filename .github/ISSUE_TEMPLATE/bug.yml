@@ -1,0 +1,32 @@
+name: Something is wrong / Bir şey yanlış
+description: STFD does something it should not. / STFD yanlış bir şey yapıyor.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened? / Ne yaptınız, ne oldu?
+      description: Write in Turkish or English. The entry in History often says why. / Türkçe veya İngilizce yazabilirsiniz. Geçmiş sayfasındaki kayıt çoğu zaman nedenini söyler.
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / Ne olmasını bekliyordunuz?
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which program do you open with STFD? / STFD ile hangi programı açıyorsunuz?
+  - type: input
+    id: version
+    attributes:
+      label: STFD version (bottom right of the window) / STFD sürümü (pencerenin sağ altında)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / Windows sürümü

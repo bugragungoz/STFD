@@ -26,7 +26,7 @@ function Stepper({ step }: { step: Step }) {
       {STEPS.map((s, i) => (
         <li key={s} class={i < at ? 'is-done' : i === at ? 'is-current' : ''} aria-current={i === at ? 'step' : undefined}>
           <span class="step-badge" aria-hidden="true">
-            {i < at ? <Icon name="check" size={16} /> : i + 1}
+            {i < at ? <Icon name="check" /> : i + 1}
           </span>
           <span>{t(`add.step.${s}`)}</span>
         </li>
@@ -41,8 +41,8 @@ function ProgramRow({ exe, folder, chosen, onPick }: { exe: ExeFile; folder: str
       <button type="button" role="radio" aria-checked={chosen} class="pick-row" onClick={onPick}>
         <AppIcon path={exe.path} name={exe.description ?? fileName(exe.path)} size={32} />
         <span class="pick-text">
-          <strong class="truncate">{exe.description ?? fileName(exe.path)}</strong>
-          <span class="muted mono small truncate">{relativeTo(exe.path, folder)}</span>
+          <strong class="wrap">{exe.description ?? fileName(exe.path)}</strong>
+          <span class="muted mono small wrap">{relativeTo(exe.path, folder)}</span>
         </span>
         {exe.gui === false ? <span class="badge">{t('add.program.console')}</span> : null}
         <span class="radio-dot" aria-hidden="true" />
@@ -202,18 +202,18 @@ export function AddApp() {
         <Stepper step={step} />
 
         {step === 'folder' ? (
-          <section class="card wizard-card" aria-labelledby="step-title">
+          <section class="card" aria-labelledby="step-title">
             <h2 class="card-title" id="step-title">
               {t('add.folder.title')}
             </h2>
             <p class="card-text">{t('add.folder.body')}</p>
-            <div class="inline-form">
+            <div class="row">
               <Button variant={info ? 'outline' : 'primary'} icon="folder" onClick={() => void chooseFolder()} disabled={scanning}>
                 {info ? t('add.folder.change') : t('add.folder.choose')}
               </Button>
               {scanning ? <span class="muted small">{t('add.folder.scanning')}</span> : null}
             </div>
-            {info ? <p class="path mono">{info.folder}</p> : null}
+            {info ? <p class="path mono can-select">{info.folder}</p> : null}
             {info?.problem ? (
               <Note tone="warn" icon="alert" title={t('add.folder.cannot')}>
                 {t(`folder.problem.${info.problem.kind}`)}
@@ -222,7 +222,7 @@ export function AddApp() {
             {info && !info.problem ? (
               info.programs.length ? (
                 <p class="tone-ok small row-icon">
-                  <Icon name="checkCircle" size={16} />
+                  <Icon name="checkCircle" />
                   {t('add.folder.found', { count: info.programs.length })}
                 </p>
               ) : (
@@ -235,7 +235,7 @@ export function AddApp() {
         ) : null}
 
         {step === 'program' && info ? (
-          <section class="card wizard-card" aria-labelledby="step-title">
+          <section class="card" aria-labelledby="step-title">
             <h2 class="card-title" id="step-title">
               {t('add.program.title')}
             </h2>
@@ -243,7 +243,7 @@ export function AddApp() {
             <div class="toolbar">
               <SearchBox value={query} onInput={setQuery} placeholder={t('add.program.search')} />
               <span class="grow" />
-              <Button size="sm" variant="quiet" icon="folder" onClick={() => void browseProgram()}>
+              <Button variant="quiet" icon="folder" onClick={() => void browseProgram()}>
                 {t('add.program.browse')}
               </Button>
             </div>
@@ -275,7 +275,7 @@ export function AddApp() {
         ) : null}
 
         {step === 'services' && info && program ? (
-          <section class="card wizard-card" aria-labelledby="step-title">
+          <section class="card" aria-labelledby="step-title">
             <h2 class="card-title" id="step-title">
               {t('add.services.title')}
             </h2>
@@ -302,9 +302,9 @@ export function AddApp() {
             {related ? (
               <>
                 <div class="toolbar">
-                  <span class="toolbar-count muted">{related.length ? t('add.services.found', { count: related.length, company: company ?? '' }) : t('add.services.none')}</span>
+                  <span class="muted">{related.length ? t('add.services.found', { count: related.length, company: company ?? '' }) : t('add.services.none')}</span>
                   <span class="grow" />
-                  <Button size="sm" icon="plus" onClick={() => setAddingService(true)}>
+                  <Button icon="plus" onClick={() => setAddingService(true)}>
                     {t('app.services.add')}
                   </Button>
                 </div>
@@ -313,11 +313,11 @@ export function AddApp() {
                     const on = picked.some((p) => p.name === s.name);
                     const why = 'why' in s ? (s as Suggested).why : null;
                     return (
-                      <li key={s.name} class="pick-row is-static">
+                      <li key={s.name} class="pick-row">
                         <Checkbox checked={on} onChange={(v) => setPicked(v ? [...picked, s] : picked.filter((p) => p.name !== s.name))} label={t('add.services.pickNamed', { name: s.display })} hideLabel />
                         <span class="pick-text">
-                          <strong class="truncate">{s.display}</strong>
-                          <span class="muted small truncate">
+                          <strong class="wrap">{s.display}</strong>
+                          <span class="muted small wrap">
                             <span class="mono">{s.name}</span>
                             {s.startType === 'automatic' ? ` · ${t('add.services.startsWithWindows')}` : ''}
                           </span>
@@ -351,7 +351,7 @@ export function AddApp() {
         ) : null}
 
         {step === 'finish' && program ? (
-          <section class="card wizard-card" aria-labelledby="step-title">
+          <section class="card" aria-labelledby="step-title">
             <h2 class="card-title" id="step-title">
               {t('add.finish.title')}
             </h2>
@@ -391,15 +391,15 @@ export function AddApp() {
                   </Note>
                 ))}
             </div>
-            <div class="setting-row">
-              <span class="setting-label">{t('app.timing.wait', { name })}</span>
+            <div class="setting">
+              <span>{t('app.timing.wait', { name })}</span>
               <Segmented<'default' | `${number}`>
                 label={t('app.timing.wait', { name })}
                 value={wait == null ? 'default' : `${wait}`}
                 options={[{ value: 'default', label: t('app.timing.default', { time: formatWait(settings.value?.waitSeconds ?? 30) }) }, ...WAITS.map((w) => ({ value: `${w}` as `${number}`, label: formatWait(w) }))]}
                 onChange={(v) => setWait(v === 'default' ? null : Number(v))}
               />
-              <span class="setting-meta">{t('app.timing.waitHint')}</span>
+              <span class="note">{t('app.timing.waitHint')}</span>
             </div>
             <Switch checked={closePrograms} onChange={setClosePrograms} label={t('app.programs.closeAll')} hint={t('app.programs.closeAllHint')} />
             {picked.length && needPermission ? (
@@ -422,7 +422,7 @@ export function AddApp() {
           ) : (
             <Button variant="primary" onClick={next} disabled={!canNext[step]}>
               {t('add.next')}
-              <Icon name="chevronRight" size={16} />
+              <Icon name="chevronRight" />
             </Button>
           )}
         </div>

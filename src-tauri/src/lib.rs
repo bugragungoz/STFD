@@ -22,19 +22,22 @@ mod lang;
 mod setup;
 mod state;
 mod ui;
+mod update;
 #[cfg(windows)]
 mod watcher;
+mod window;
 
 use state::Shared;
-use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Start {
     Window,
     Run(String),
     Background,
+    /// After an update that did not happen: why, as a code and a detail.
+    UpdateFailed(String, String),
 }
 
 fn parse(args: &[String]) -> Start {
@@ -47,6 +50,10 @@ fn parse(args: &[String]) -> Start {
                 }
             }
             "--background" => return Start::Background,
+            stfd_core::update::FAILED => {
+                let code = it.next().cloned().unwrap_or_default();
+                return Start::UpdateFailed(code, it.next().cloned().unwrap_or_default());
+            }
             _ => {}
         }
     }
@@ -55,13 +62,29 @@ fn parse(args: &[String]) -> Start {
 
 fn handle(app: &AppHandle, start: Start) {
     match start {
-        Start::Window => ui::show_window(app),
+        Start::Window => window::show(app),
         #[cfg(windows)]
         Start::Run(id) => watcher::launch(app, &app.state::<Arc<Shared>>(), &id),
         #[cfg(not(windows))]
-        Start::Run(_) => ui::show_window(app),
+        Start::Run(_) => window::show(app),
         Start::Background => {}
+        Start::UpdateFailed(code, detail) => {
+            *state::lock(&app.state::<Arc<Shared>>().update.failed) = Some((code, detail));
+            window::show(app);
+        }
     }
+}
+
+/// True when an STFD runs and does not answer, after saying so: handing over to it would fail
+/// without a word. The plugin below hands over to one that answers.
+#[cfg(windows)]
+pub fn another_hangs() -> bool {
+    use stfd_core::windows::instance;
+    let hangs = instance::hangs("com.bugragungoz.stfd", std::time::Duration::from_secs(10));
+    if hangs {
+        instance::say("STFD", lang::pick("system").hangs());
+    }
+    hangs
 }
 
 pub fn run(args: Vec<String>) {
@@ -83,7 +106,14 @@ pub fn run(args: Vec<String>) {
             #[cfg(not(windows))]
             let known = stfd_core::paths::KnownFolders::default();
             let shared = Arc::new(Shared::new(stfd_core::store::Store::new(config, data), known, own_exe));
+            shared.store.forget_cleared_history();
             app.manage(shared.clone());
+            let updates = shared.store.updates_dir();
+            std::thread::spawn(move || {
+                // The helper that installed this version may only just be ending.
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                stfd_core::update::tidy(&updates);
+            });
             // Without a tray (a session with no taskbar) STFD still works.
             let _ = ui::create_tray(app.handle());
             #[cfg(windows)]
@@ -93,13 +123,7 @@ pub fn run(args: Vec<String>) {
             watcher::start(app.handle().clone(), shared);
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::Destroyed = event {
-                if window.label() == "main" {
-                    window.state::<Arc<Shared>>().window_open.store(false, Ordering::SeqCst);
-                }
-            }
-        })
+        .on_window_event(window::on_event)
         .invoke_handler(tauri::generate_handler![
             commands::get_state,
             commands::get_icon,
@@ -107,6 +131,7 @@ pub fn run(args: Vec<String>) {
             commands::set_settings,
             commands::get_history,
             commands::clear_history,
+            commands::restore_history,
             commands::inspect_folder,
             commands::inspect_program,
             commands::list_services,
@@ -120,6 +145,17 @@ pub fn run(args: Vec<String>) {
             commands::close_now,
             commands::keep_running,
             commands::make_shortcuts,
+            window::get_window,
+            window::minimize_window,
+            window::toggle_maximized,
+            window::toggle_fullscreen,
+            window::close_window,
+            window::quit_app,
+            update::check_update,
+            update::download_update,
+            update::cancel_update,
+            update::install_update,
+            update::update_failure,
         ])
         .build(tauri::generate_context!())
         .expect("STFD could not start")
@@ -149,5 +185,10 @@ mod tests {
         assert_eq!(parse(&args(&["--background"])), Start::Background);
         assert_eq!(parse(&args(&["--run"])), Start::Window, "no app named");
         assert_eq!(parse(&args(&["--something", "--run", "x"])), Start::Run("x".into()));
+        assert_eq!(parse(&args(&["--after-update", "12"])), Start::Window);
+        assert_eq!(
+            parse(&args(&["--after-update", "--update-failed", "update_cancelled", ""])),
+            Start::UpdateFailed("update_cancelled".into(), String::new())
+        );
     }
 }

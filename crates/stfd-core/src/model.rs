@@ -108,6 +108,9 @@ pub struct App {
     /// Close the programs left running from the folders.
     #[serde(default = "yes")]
     pub close_programs: bool,
+    /// Services taken off the app that STFD had changed: put back when the app is removed.
+    #[serde(default)]
+    pub former: Vec<ServiceRule>,
     #[serde(default)]
     pub shortcuts: Shortcuts,
     /// Programs seen running with the app, most recent first, for choosing what else to close.
@@ -177,6 +180,38 @@ impl App {
     pub fn service(&self, name: &str) -> Option<&ServiceRule> {
         self.services.iter().find(|s| s.name.eq_ignore_ascii_case(name))
     }
+
+    /// Takes over what STFD changed on services from the app as it was before an edit: a service
+    /// still in the app keeps its record, one taken off is remembered in `former`.
+    pub fn keep_originals(&mut self, before: &App) {
+        self.former.clear();
+        for rule in before.changed_services() {
+            if !self.take_original(&rule.name, &rule.original) {
+                self.former.push(rule.clone());
+            }
+        }
+    }
+
+    /// The services STFD changed for this app, the ones taken off it since included.
+    pub fn changed_services(&self) -> impl Iterator<Item = &ServiceRule> {
+        self.services
+            .iter()
+            .chain(&self.former)
+            .filter(|r| !r.original.is_empty())
+    }
+
+    /// Remembers a change made for another app that uses the same service, so removing this one
+    /// puts it back. False when this app does not have the service.
+    pub fn take_original(&mut self, name: &str, original: &ServiceOriginal) -> bool {
+        let Some(rule) = self.services.iter_mut().find(|s| s.name.eq_ignore_ascii_case(name)) else {
+            return false;
+        };
+        rule.original.granted |= original.granted;
+        if rule.original.start_type.is_none() {
+            rule.original.start_type = original.start_type;
+        }
+        true
+    }
 }
 
 /// Settings for every app.
@@ -193,8 +228,22 @@ pub struct Settings {
     /// STFD running in the tray and starting with Windows.
     pub watch_always: bool,
     pub language: String,
+    /// The id of a theme in `src/styles/themes.json`.
     pub theme: String,
+    /// Size of the interface in percent.
+    pub scale: u32,
+    /// STFD's own title bar; off gives the one of Windows.
+    pub own_title_bar: bool,
+    /// The window fills the screen when it opens; off gives the size and place it had last.
+    pub start_maximized: bool,
+    /// Ask GitHub for a new version when the window opens.
+    pub check_updates: bool,
+    /// The card with the first tips was closed.
+    pub tips_seen: bool,
 }
+
+/// The interface sizes to choose from, in percent.
+pub const SCALES: [u32; 5] = [90, 100, 110, 125, 150];
 
 impl Default for Settings {
     fn default() -> Self {
@@ -204,7 +253,12 @@ impl Default for Settings {
             notify: true,
             watch_always: false,
             language: "system".into(),
-            theme: "system".into(),
+            theme: "bugra".into(),
+            scale: 100,
+            own_title_bar: true,
+            start_maximized: true,
+            check_updates: true,
+            tips_seen: false,
         }
     }
 }
@@ -217,8 +271,23 @@ impl Settings {
         if !["system", "en", "tr"].contains(&self.language.as_str()) {
             self.language = "system".into();
         }
-        if !["system", "dark", "light"].contains(&self.theme.as_str()) {
-            self.theme = "system".into();
+        self.theme = match self.theme.as_str() {
+            // The names 1.0 used, before there were themes.
+            "system" | "dark" => "bugra".into(),
+            "light" => "bugra-light".into(),
+            // The window knows which themes there are, and shows the first for one it does not have.
+            id if !id.is_empty()
+                && id.len() <= 40
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') =>
+            {
+                self.theme
+            }
+            _ => "bugra".into(),
+        };
+        if !SCALES.contains(&self.scale) {
+            self.scale = 100;
         }
         self
     }
@@ -307,6 +376,7 @@ mod tests {
             wait_seconds: None,
             services_delay_seconds: 3,
             close_programs: true,
+            former: vec![],
             shortcuts: Shortcuts::default(),
             seen: vec![],
             created_at: 0,
@@ -378,18 +448,85 @@ mod tests {
         assert_eq!(app.seen[0], "C:\\p0.exe");
     }
 
+    fn changed(name: &str) -> ServiceRule {
+        ServiceRule {
+            name: name.into(),
+            display: name.into(),
+            start: true,
+            stop: true,
+            original: ServiceOriginal {
+                start_type: Some(StartType::Automatic),
+                granted: true,
+            },
+        }
+    }
+
+    #[test]
+    fn a_service_taken_off_an_app_is_still_put_back_later() {
+        let mut before = simulator();
+        before.services = vec![changed("Lic"), changed("Upd")];
+
+        let mut edited = simulator();
+        edited.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("lic")
+        }];
+        edited.keep_originals(&before);
+        assert_eq!(edited.services[0].original, before.services[0].original);
+        assert_eq!(edited.former, vec![changed("Upd")]);
+        assert_eq!(edited.changed_services().count(), 2);
+
+        // Added again: the record goes back to the service.
+        let mut again = simulator();
+        again.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("Upd")
+        }];
+        again.keep_originals(&edited);
+        assert_eq!(again.services[0].original, changed("Upd").original);
+        assert_eq!(again.former.len(), 1, "Lic is the one taken off now");
+    }
+
+    #[test]
+    fn a_shared_service_hands_its_record_to_the_app_that_stays() {
+        let mut other = simulator();
+        other.services = vec![ServiceRule {
+            original: ServiceOriginal::default(),
+            ..changed("Lic")
+        }];
+        assert!(other.take_original("LIC", &changed("Lic").original));
+        assert_eq!(other.services[0].original, changed("Lic").original);
+        assert!(!other.take_original("Upd", &changed("Upd").original));
+    }
+
     #[test]
     fn settings_stay_in_range() {
         let s = Settings {
             wait_seconds: 99_999,
             polite_seconds: 0,
             language: "xx".into(),
-            theme: "pink".into(),
+            theme: "../pink".into(),
+            scale: 400,
             ..Settings::default()
         }
         .sanitized();
-        assert_eq!((s.wait_seconds, s.polite_seconds), (3600, 1));
-        assert_eq!((s.language.as_str(), s.theme.as_str()), ("system", "system"));
+        assert_eq!((s.wait_seconds, s.polite_seconds, s.scale), (3600, 1, 100));
+        assert_eq!((s.language.as_str(), s.theme.as_str()), ("system", "bugra"));
+    }
+
+    #[test]
+    fn settings_of_1_0_keep_their_look() {
+        for (old, new) in [
+            ("system", "bugra"),
+            ("dark", "bugra"),
+            ("light", "bugra-light"),
+            ("tokyo-night", "tokyo-night"),
+        ] {
+            let json = format!(r#"{{"waitSeconds":60,"theme":"{old}"}}"#);
+            let s = serde_json::from_str::<Settings>(&json).unwrap().sanitized();
+            assert_eq!((s.theme.as_str(), s.wait_seconds), (new, 60));
+            assert!(s.own_title_bar && s.start_maximized && s.check_updates && !s.tips_seen);
+        }
     }
 
     #[test]

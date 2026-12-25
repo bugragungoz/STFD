@@ -99,7 +99,7 @@ impl Session {
             }
             Phase::Closing { at, .. } => {
                 if open {
-                    self.phase = Phase::Open { since: now };
+                    self.reopened(now);
                     Change::Reopened
                 } else if now >= at {
                     self.phase = Phase::Cleaning;
@@ -123,6 +123,12 @@ impl Session {
         if !matches!(self.phase, Phase::Cleaning | Phase::Open { .. }) {
             self.phase = Phase::Starting { since: now };
         }
+    }
+
+    /// The program is open again after it closed (or shows up for the first time, late).
+    pub fn reopened(&mut self, now: u64) {
+        self.phase = Phase::Open { since: now };
+        self.opened_at.get_or_insert(now);
     }
 
     /// The program could not be opened: close what was started without waiting.
@@ -195,6 +201,15 @@ mod tests {
             }
         );
         assert_eq!(s.opened_at, None);
+    }
+
+    #[test]
+    fn a_program_that_shows_up_late_still_counts_as_opened() {
+        let mut s = Session::launched("a", 0);
+        s.step(false, LAUNCH_TIMEOUT_MS, 10_000);
+        let late = LAUNCH_TIMEOUT_MS + 5_000;
+        assert_eq!(s.step(true, late, 10_000), Change::Reopened);
+        assert_eq!(s.opened_at, Some(late));
     }
 
     #[test]

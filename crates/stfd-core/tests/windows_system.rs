@@ -81,6 +81,7 @@ fn app(folder: &str, program: &str) -> App {
         wait_seconds: Some(0),
         services_delay_seconds: 0,
         close_programs: true,
+        former: vec![],
         shortcuts: Default::default(),
         seen: vec![],
         created_at: 0,
@@ -219,6 +220,29 @@ fn leftovers_close_when_asked_or_are_ended_and_other_programs_stay() {
         procs.iter().any(|p| p.pid == _other.0.id()),
         "the other program still runs"
     );
+}
+
+#[test]
+#[ignore = "starts and ends programs; run with --include-ignored on Windows"]
+fn a_program_that_ended_before_it_was_closed_is_not_a_problem() {
+    let temp = Temp::new("gone");
+    let path = temp.program("App\\gone.exe");
+    let mut gone = run(&path, "background");
+    let pid = gone.0.id();
+    gone.0.kill().unwrap();
+    gone.0.wait().unwrap();
+    let plan = plan::Plan {
+        programs: vec![plan::Target {
+            pid,
+            name: "gone.exe".into(),
+            path,
+            windowed: false,
+        }],
+        ..plan::Plan::default()
+    };
+    let done = execute::close(&plan, &[], Duration::from_secs(1), Vec::new);
+    assert!(done.problems.is_empty(), "{:?}", done.problems);
+    assert!(done.ended.is_empty());
 }
 
 /// A test service running a copy of the fixture, deleted at the end.
@@ -455,4 +479,33 @@ fn starting_with_windows_can_be_set_and_removed() {
     if let Some(b) = before {
         autostart::set(&b).unwrap();
     }
+}
+
+#[test]
+#[ignore = "fetches a file from GitHub; run with --include-ignored on Windows"]
+fn a_release_is_read_from_github_and_its_file_checked() {
+    use stfd_core::update;
+    let release = match update::latest() {
+        Ok(r) => r,
+        // Many runners share one address, and GitHub counts the questions of an address.
+        Err(t) if t.code == "update_busy" => return eprintln!("GitHub is busy: {}", t.detail),
+        Err(t) => panic!("{t:?}"),
+    };
+    let mut asset = release
+        .assets
+        .iter()
+        .min_by_key(|a| a.size)
+        .expect("a release with files")
+        .clone();
+    let dir = std::env::temp_dir().join(format!("stfd fetch {}", stfd_core::new_id()));
+    let go = std::sync::atomic::AtomicBool::new(false);
+    let file = update::download(&asset, &dir, &go, |_| {}).unwrap().unwrap();
+    assert_eq!(std::fs::metadata(&file).unwrap().len(), asset.size);
+    // The same file is refused when GitHub names another checksum for it.
+    std::fs::remove_file(&file).unwrap();
+    asset.sha256 = "0".repeat(64);
+    let refused = update::download(&asset, &dir, &go, |_| {}).unwrap_err();
+    assert_eq!(refused.code, "update_damaged");
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "nothing of it stays");
+    std::fs::remove_dir_all(&dir).unwrap();
 }

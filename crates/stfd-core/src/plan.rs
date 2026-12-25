@@ -287,6 +287,7 @@ mod tests {
             wait_seconds: None,
             services_delay_seconds: 3,
             close_programs: true,
+            former: vec![],
             shortcuts: Default::default(),
             seen: vec![],
             created_at: 0,

@@ -54,3 +54,13 @@ export function fileName(path: string): string {
 }
 
 export { formatNumber };
+
+/** "4.1 MB", always with one decimal so a line that counts up does not move. */
+export function formatMegabytes(bytes: number): string {
+  return `${new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`;
+}
+
+/** The time of day: "14:05". */
+export function formatTime(at: number): string {
+  return new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }).format(at);
+}

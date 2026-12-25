@@ -5,7 +5,9 @@ use crate::paths;
 use crate::snapshot::Proc;
 use std::collections::{HashMap, HashSet};
 use windows::core::{BOOL, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WAIT_OBJECT_0, WPARAM};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_INVALID_PARAMETER, HANDLE, HWND, LPARAM, RECT, WAIT_OBJECT_0, WPARAM,
+};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
@@ -189,7 +191,15 @@ impl Held {
                         PROCESS_ACCESS_RIGHTS(PROCESS_SYNCHRONIZE.0 | PROCESS_QUERY_LIMITED_INFORMATION.0),
                         false,
                         pid,
-                    )?,
+                    )
+                    .map_err(|e| {
+                        // What Windows says for a process number nobody has: it ended already.
+                        if e.code() == ERROR_INVALID_PARAMETER.to_hresult() {
+                            SysError::Other("the process ended already".into())
+                        } else {
+                            e.into()
+                        }
+                    })?,
                     false,
                 ),
             };

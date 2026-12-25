@@ -28,6 +28,8 @@ export interface App {
   waitSeconds: number | null;
   servicesDelaySeconds: number;
   closePrograms: boolean;
+  /** Services taken off the app that STFD had changed: put back when the app is removed. */
+  former?: ServiceRule[];
   shortcuts: { made: string[]; moved: { from: string; to: string }[] };
   seen: string[];
   createdAt: number;
@@ -73,7 +75,46 @@ export interface Settings {
   notify: boolean;
   watchAlways: boolean;
   language: string;
-  theme: 'system' | 'dark' | 'light';
+  /** The id of a theme in src/styles/themes.json. */
+  theme: string;
+  /** Size of the interface in percent. */
+  scale: number;
+  ownTitleBar: boolean;
+  startMaximized: boolean;
+  checkUpdates: boolean;
+  tipsSeen: boolean;
+}
+
+export interface WindowState {
+  maximized: boolean;
+  fullscreen: boolean;
+  focused: boolean;
+}
+
+/** A line of what is new in a version. */
+export interface ReleaseNote {
+  kind: 'heading' | 'item' | 'text';
+  text: string;
+}
+
+export interface NewVersion {
+  version: string;
+  /** 2026-12-24 */
+  date: string;
+  page: string;
+  notes: ReleaseNote[];
+  /** Bytes; null when the release has no file for this kind of copy. */
+  size: number | null;
+  kind: 'setup' | 'msi' | 'portable';
+  /** The file is downloaded and checked. */
+  ready: boolean;
+}
+
+export interface UpdateCheck {
+  /** When GitHub was asked. */
+  at: number;
+  /** null when this is the newest version. */
+  newer: NewVersion | null;
 }
 
 export type Trigger = 'shortcut' | 'adopted' | 'manual';

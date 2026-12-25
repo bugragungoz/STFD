@@ -37,7 +37,7 @@ function table(code: string): Flat {
   return t;
 }
 
-/** The first language of the system adbDebloat has, else English. */
+/** The first language of the system that STFD has, else English. */
 export function systemLanguage(): string {
   const langs = typeof navigator !== 'undefined' ? (navigator.languages ?? [navigator.language]) : [];
   for (const l of langs) {

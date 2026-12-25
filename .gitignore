@@ -4,7 +4,7 @@ dist/
 target/
 src-tauri/gen/schemas/
 
-# Screenshots made by `npm run shots` land in docs/images; test output does not stay
+# Screenshots made by `npm run shots` land in docs; test output does not stay
 tests/ui/output/
 
 # Logs and editor files

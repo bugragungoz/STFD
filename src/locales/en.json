@@ -3,9 +3,7 @@
     "label": "Main",
     "skip": "Skip to content",
     "apps": "Apps",
-    "history": "History",
-    "settings": "Settings",
-    "note": "Shut The Fluff Down: STFD opens your programs with the services they need, and closes what they leave behind."
+    "history": "History"
   },
   "apps": {
     "title": "Apps",
@@ -29,23 +27,8 @@
       "body": "This window is a preview; it cannot start, stop or close anything here."
     },
     "empty": {
-      "title": "How STFD works",
-      "folder": {
-        "title": "Choose the folder a program is installed in",
-        "body": "Everything that runs from there, and the services whose programs live there, belong to it."
-      },
-      "program": {
-        "title": "Choose the program to open",
-        "body": "STFD lists the programs in the folder, the likely one first."
-      },
-      "shortcut": {
-        "title": "Open it from STFD's shortcut",
-        "body": "Its services start first, then the program. Windows asks once for permission to start and stop them."
-      },
-      "close": {
-        "title": "Close it as usual",
-        "body": "After a short wait, STFD closes the helpers it left running and stops its services."
-      }
+      "title": "No apps yet",
+      "body": "Add a program: STFD opens it with the services it needs and closes what it leaves running."
     }
   },
   "phase": {
@@ -201,7 +184,7 @@
     },
     "back": "Back",
     "next": "Next",
-    "save": "Add app",
+    "save": "Save app",
     "saving": "Saving...",
     "folder": {
       "title": "Where is the program installed?",
@@ -308,10 +291,6 @@
       "body": "Each time an app closes, what STFD did shows up here."
     },
     "clear": "Clear history",
-    "clearConfirm": {
-      "title": "Clear the history?",
-      "body": "The list of what STFD did is deleted. Apps and their settings stay."
-    },
     "outcome": {
       "cleaned": "Cleaned up",
       "nothing": "Nothing left",
@@ -346,7 +325,8 @@
     "stoppedList": "Stopped",
     "closedList": "Closed when asked",
     "endedList": "Ended",
-    "problemList": "Did not work"
+    "problemList": "Did not work",
+    "cleared": "History cleared"
   },
   "problem": {
     "start_failed": "did not start: {detail}",
@@ -359,39 +339,54 @@
     "service_process": "left running because it runs the {detail} service",
     "other_user": "runs for another person on this computer",
     "missing": "this service is not on this computer any more",
+    "read_failed": "what runs could not be read from Windows, so nothing was closed",
     "permission_failed": "permission could not be changed: {detail}",
     "shortcut_failed": "the shortcut could not be made: {detail}",
     "shortcut_not_restored": "the original shortcut could not be put back; it is in {detail}"
   },
   "settings": {
     "title": "Settings",
-    "closing": {
-      "title": "After an app closes"
-    },
-    "wait": "Wait before closing the rest",
+    "wait": "Wait before closing",
     "waitHint": "Each app can have its own wait. Opening it again during the wait keeps everything running.",
-    "polite": "Time a program gets to close on its own",
-    "politeHint": "After that it is ended.",
-    "notify": "Show a notification after closing",
-    "notifyHint": "A Windows notification says what was stopped and closed.",
-    "watch": {
-      "title": "Watching"
-    },
-    "watchAlways": "Also watch apps opened another way",
-    "watchHint": "Start menu, a file, the taskbar: STFD notices and closes what they leave too. It then starts with Windows and stays in the tray.",
-    "look": {
-      "title": "Language and look"
-    },
+    "polite": "Time to close",
+    "politeHint": "What a program gets to close on its own. After that it is ended.",
+    "notify": "Notification after closing",
+    "notifyHint": "Says what was stopped and closed. Off: only History has it.",
+    "watchAlways": "Watch apps opened another way",
+    "watchHint": "From the Start menu, a file or the taskbar. STFD then starts with Windows and stays in the tray. Off: only apps opened with STFD are followed.",
     "language": "Language",
     "theme": "Theme",
     "system": "Like Windows",
-    "dark": "Dark",
-    "light": "Light",
-    "about": {
-      "title": "About",
-      "body": "STFD is short for Shut The Fluff Down: the fluff is everything a program leaves running for nothing. It grew out of two launcher scripts written for two engineering programs, and does the same for any program. MIT license.",
-      "github": "Source on GitHub"
-    }
+    "openKey": "Settings (Ctrl+,)",
+    "sections": "Sections",
+    "saved": "Saved as you go",
+    "done": "Done",
+    "section": {
+      "appearance": {
+        "title": "Appearance",
+        "body": "How STFD looks. Changes show at once."
+      },
+      "closing": {
+        "title": "Closing",
+        "body": "What happens after an app closes."
+      },
+      "watching": {
+        "title": "Watching",
+        "body": "Which apps STFD notices."
+      },
+      "about": {
+        "title": "About",
+        "body": "Version, updates and links."
+      }
+    },
+    "scale": "Interface size",
+    "window": "Window",
+    "ownTitleBar": "STFD's own title bar",
+    "ownTitleBarHint": "The toolbar is the title bar. Off: Windows adds its own above it.",
+    "startMaximized": "Fill the screen at the start",
+    "startMaximizedHint": "Off: the window opens at its last size and place.",
+    "checkUpdates": "Look for a new version at the start",
+    "checkUpdatesHint": "Asks github.com. Nothing is downloaded or installed without you. Off: only when you ask."
   },
   "status": {
     "starting": "Starting...",
@@ -399,8 +394,8 @@
     "following": "Following {names}",
     "demo": "Simulated Windows",
     "demoHint": "This page runs in a browser with made-up apps; it changes nothing.",
-    "version": "STFD {version}",
-    "github": "STFD on GitHub"
+    "github": "STFD on GitHub",
+    "newer": "{version}, {newer} is available"
   },
   "errors": {
     "unsupported": "STFD works on Windows.",
@@ -412,13 +407,30 @@
     "settings_not_saved": "Settings were not saved: {detail}",
     "history_failed": "History could not be changed: {detail}",
     "shortcut_failed": "The shortcut could not be made: {detail}",
-    "internal": "Something went wrong: {detail}"
+    "internal": "Something went wrong: {detail}",
+    "update_offline": "GitHub could not be reached. Check the connection.",
+    "update_busy": "GitHub answers too many questions from this network right now. Try again in an hour.",
+    "update_answer": "GitHub's answer could not be read. {detail}",
+    "update_missing": "The release has no file for this copy of STFD.",
+    "update_slow": "The download stood still for too long.",
+    "update_disk": "The file could not be written. {detail}",
+    "update_insecure": "The connection to GitHub is not secure, so nothing was downloaded. {detail}",
+    "update_failed": "The download stopped. {detail}",
+    "update_no_curl": "This Windows has no curl.exe, which fetches the file. Download it from the page.",
+    "update_damaged": "The file is not the one GitHub names, so it was deleted.",
+    "update_replace": "STFD's file could not be replaced. {detail}",
+    "update_start": "The installation could not be started. {detail}",
+    "update_still_open": "The old version did not close in time.",
+    "update_cancelled": "The installation was cancelled. This is still the old version.",
+    "update_not_installed": "The installer did not finish. This is still the old version. {detail}",
+    "update_waits": "STFD follows an app. Close it first."
   },
   "common": {
     "cancel": "Cancel",
     "close": "Close",
     "show": "Show in folder",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "closeKey": "Close (Esc)"
   },
   "time": {
     "never": "never",
@@ -448,5 +460,115 @@
       "one": "{count} h",
       "other": "{count} h"
     }
+  },
+  "title": {
+    "addHint": "Add app (Ctrl+N)",
+    "idle": "Idle",
+    "watching": "Watching",
+    "following": "Following",
+    "closing": "Closing in {time}",
+    "cleaning": "Closing"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "menu": {
+    "label": "STFD menu",
+    "fullscreen": "Full screen",
+    "leaveFullscreen": "Leave full screen",
+    "manual": "User manual",
+    "quit": "Quit STFD"
+  },
+  "tips": {
+    "title": "Good to know",
+    "shortcut": "Open an app with the shortcut STFD puts on the desktop, then close it as usual.",
+    "permission": "Windows asks once for permission to start and stop its services.",
+    "search": "Ctrl+K finds every command and setting.",
+    "done": "Got it"
+  },
+  "finder": {
+    "title": "Find a command",
+    "placeholder": "Type a command or a setting",
+    "nothing": "Nothing by that name",
+    "showApp": "Settings of {name}",
+    "useTheme": "Theme: {name}",
+    "also": {
+      "open": "start run launch",
+      "add": "new program install",
+      "settings": "options preferences",
+      "theme": "color colour dark light look",
+      "scale": "zoom text font bigger",
+      "notify": "message toast",
+      "watch": "startup tray background",
+      "update": "upgrade new version",
+      "dark": "dark color",
+      "light": "light color",
+      "keys": "shortcuts keyboard help",
+      "manual": "help guide documentation",
+      "about": "version license",
+      "quit": "exit close"
+    }
+  },
+  "keys": {
+    "title": "All keys",
+    "short": "Keys",
+    "finder": "Find a command",
+    "add": "Add an app",
+    "apps": "Apps",
+    "history": "History",
+    "undo": "Take back the last change",
+    "settings": "Settings",
+    "larger": "Larger interface",
+    "smaller": "Smaller interface",
+    "usual": "Interface at 100 %",
+    "fullscreen": "Full screen",
+    "keys": "All keys",
+    "close": "Close the window on top"
+  },
+  "undo": {
+    "undo": "Undo",
+    "done": "Taken back: {what}",
+    "nothing": "Nothing to take back",
+    "removed": "Removed {name}",
+    "changed": "Changed {name}"
+  },
+  "quit": {
+    "title": "Quit while an app is open?",
+    "body": "STFD follows {names}. If it quits now, what that leaves running stays running.",
+    "confirm": "Quit"
+  },
+  "update": {
+    "look": "Look for a new version",
+    "asking": "Asking...",
+    "newest": "This is the newest version (asked at {time})",
+    "available": "STFD {version} is available ({date})",
+    "news": "What is new",
+    "noFile": "This release has no file for the way STFD is installed here; its page has the others.",
+    "download": "Download the update",
+    "page": "Its page",
+    "progress": "{done} of {all}",
+    "loading": "Downloading STFD {version}: {done} of {all}",
+    "ready": "STFD {version} is ready",
+    "waits": "STFD follows {names}. Close it first, so that nothing it leaves stays running.",
+    "install": "Close and update",
+    "then": {
+      "setup": "STFD closes, the setup runs and the new version opens. Apps and settings stay.",
+      "msi": "STFD closes, Windows asks for permission to install, and the new version opens. Apps and settings stay.",
+      "portable": "STFD closes, its file is replaced and the new version opens. The old file stays beside it."
+    },
+    "failed": "The update did not work: {why}",
+    "again": "Try again",
+    "all": "All versions"
+  },
+  "about": {
+    "version": "Version {version} · MIT license",
+    "what": "STFD opens a program with the services it needs and closes what it leaves behind: helpers, updaters, license servers. It grew out of two launcher scripts for two engineering programs.",
+    "madeBy": "Made by",
+    "project": "The STFD project",
+    "built": "Built with Tauri, Rust and Preact. Fonts: Geist and JetBrains Mono (OFL 1.1). Not affiliated with the makers of the programs it opens.",
+    "theme": "Theme {name}: {source}."
   }
 }

@@ -1,33 +1,37 @@
-# What STFD adds to Bugra
+# What STFD adds to desktopUI
 
-Bugra was drawn for a website. STFD reuses its tokens, fonts and components (copied from the
-owner's component-inventory app through netSwitch and adbDebloat) and adds the pieces a launcher
-needs. Each one is built from Bugra tokens and shapes and is marked "(added)" in the code. No color
-is added: every color comes from `src/styles/tokens.css`, which `npm run check:colors` enforces.
+The interface follows desktopUI, the standard of the owner's desktop programs, and wears the themes of
+the owner's theme page. This page lists what a launcher needed beyond that, and what was left out. Added
+pieces are marked "(added)" in the code. They use the colors of the themes and the sizes of
+`src/styles/tokens.css`, nothing else.
 
-## Components
+## Added
 
 | Piece | Where | Notes |
 |---|---|---|
-| Button `quiet` and `danger` | `components/Button.tsx` | Quiet has no outline until hovered; danger uses the `warn` outline and text. |
-| Checkbox | `components/Switch.tsx` | Native input, 3:1 outline, accent fill with a check. |
-| Badge | `components.css` | A small outlined pill. `badge-ok`, `badge-info` and `badge-warn` use the status tokens and always carry a word, often an icon, never color alone. |
-| Chip check | `components.css` | A chosen filter chip shows a check drawn by CSS with empty alternative text, so a screen reader hears the chip's name and "pressed", not "check mark". |
-| Phase badge | `components/PhaseBadge.tsx` | Not open (neutral), Starting (info), Open (ok, play), Closing the rest in 0:25 (info, timer), Closing the rest (info). |
-| App icon | `components/AppIcon.tsx`, `layout.css` | The program's own icon; until it arrives (or when it has none), its first letter on `surface-2` in the accent ink. |
-| App card | `pages/Apps.tsx`, `layout.css` | A bordered row: icon, name, a quiet summary, the phase badge and Open. |
-| Steps | `pages/AddApp.tsx`, `.stepper` | Bugra's step badge (`--step-badge`): accent fill for the current step, accent outline with a check for done ones. |
-| Pick list | `layout.css`, `.pick-list` | Rows in one bordered box; programs are radios (accent dot), services checkboxes. |
-| Segmented control | `components/Misc.tsx`, `.tabs` | A pill group with `role="radiogroup"`; the chosen option wears the accent tint. |
-| Snackbar stack | `components/Snackbars.tsx` | Bugra's snackbar, stacked at the bottom left with a close button. |
-| Status bar | `App.tsx`, `layout.css` | What STFD follows, the version and the GitHub link. |
+| Button `danger` | `components/Button.tsx` | `warn` outline and text, for removing an app and for quitting while one is open. |
+| Checkbox | `components/Switch.tsx` | For choices saved with a form, and marks in a row. A setting that acts at once is a switch. |
+| Badge and phase badge | `components/PhaseBadge.tsx` | A small outlined pill with a word, often an icon, never color alone: Not open, Starting, Open, Closing the rest in 0:25. |
+| App icon | `components/AppIcon.tsx` | The program's own icon; until it arrives, its first letter. |
+| App card | `pages/Apps.tsx` | Icon, name, a quiet summary, the phase badge and Open. The button's room stays when the button goes. |
+| Steps | `pages/AddApp.tsx` | Four numbered steps with a check on done ones. |
+| Pick list | `styles/layout.css` | Rows in one bordered box; programs are radios, services checkboxes. |
+| Note | `components/Misc.tsx` | A bordered box in a page that says what needs attention. |
+| File path | `components/Misc.tsx` | Shown whole; it breaks after a backslash. |
+| Steady | `components/Misc.tsx` | Keeps the largest height a part had, so what is below does not jump. |
+
+## Different or left out
+
+- **No "name and link" section in Settings:** STFD makes no pictures or files that could carry one.
+- **Removing an app still asks:** it may need the permission of Windows, so it cannot be undone quietly.
+- **Quitting asks while an app is open:** nobody would close what that app leaves behind.
+- **English names for the themes:** `themes.json` is unchanged; the English names are in `src/lib/themes.ts`.
 
 ## Icons (`components/icons.ts`)
 
-Bugra-style line icons on a 24 px grid, 1.6 px stroke with round caps. STFD adds `plus`,
-`play`, `folder`, `link`, `window`, `timer`, `shield`, `stop`, `back` and `services`, the mark
-beside the name in the sidebar (`App.tsx`: a program with the two things that come and go with it),
-and the GitHub mark from Primer Octicons (MIT) for the link in the status bar.
+Line icons on a 24 px grid, 1.6 px stroke with round caps, drawn at 17 px; those of the title bar come from
+desktopUI. STFD adds the ones for programs, services and shortcuts, its mark (a program with the two things
+that come and go with it) and the GitHub mark from Primer Octicons (MIT).
 
-The app icon (`docs/design/icon.svg`, rendered into `src-tauri/icons` with `npm run icons`) is the
-sidebar mark in the accent on the dark background.
+The app icon (`docs/design/icon.svg`, rendered into `src-tauri/icons` with `npm run icons`) is the mark in
+the green of the Bugra theme.
