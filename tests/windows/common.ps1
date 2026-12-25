@@ -61,7 +61,7 @@ function Save-Screen([string]$name) {
   $shot.Save((Join-Path $Pictures "$name.png"))
   return $shot
 }
-# The page has drawn itself once the green of the logo is in the title bar.
+# The page has drawn itself once the green of the logo (of Bugra or Bugra light) is in the title bar.
 function Wait-Page([int]$seconds = 40) {
   Wait-Until -seconds $seconds {
     $w = Get-Window
@@ -71,7 +71,7 @@ function Wait-Page([int]$seconds = 40) {
     $g = [System.Drawing.Graphics]::FromImage($strip)
     $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $strip.Size)
     $g.Dispose()
-    foreach ($x in 10..45) { foreach ($y in 10..36) { $c = $strip.GetPixel($x, $y); if ($c.G -gt 170 -and $c.R -lt 110 -and $c.B -lt 170) { return $true } } }
+    foreach ($x in 10..45) { foreach ($y in 10..36) { $c = $strip.GetPixel($x, $y); if ($c.G -gt $c.R + 60 -and $c.G -gt $c.B + 35) { return $true } } }
     return $false
   }
 }

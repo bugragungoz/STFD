@@ -515,18 +515,18 @@
   "keys": {
     "title": "Tüm tuşlar",
     "short": "Tuşlar",
-    "finder": "komut bul",
-    "add": "uygulama ekle",
+    "finder": "Komut bul",
+    "add": "Uygulama ekle",
     "apps": "Uygulamalar",
     "history": "Geçmiş",
     "undo": "Son değişikliği geri al",
-    "settings": "ayarlar",
+    "settings": "Ayarlar",
     "larger": "Arayüzü büyüt",
     "smaller": "Arayüzü küçült",
-    "usual": "arayüz % 100",
+    "usual": "Arayüz % 100",
     "fullscreen": "Tam ekran",
-    "keys": "tüm tuşlar",
-    "close": "üstteki pencereyi kapat"
+    "keys": "Tüm tuşlar",
+    "close": "Üstteki pencereyi kapat"
   },
   "undo": {
     "undo": "Geri al",

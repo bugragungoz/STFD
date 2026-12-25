@@ -515,18 +515,18 @@
   "keys": {
     "title": "All keys",
     "short": "Keys",
-    "finder": "find a command",
-    "add": "add an app",
+    "finder": "Find a command",
+    "add": "Add an app",
     "apps": "Apps",
     "history": "History",
     "undo": "Take back the last change",
-    "settings": "settings",
+    "settings": "Settings",
     "larger": "Larger interface",
     "smaller": "Smaller interface",
-    "usual": "interface at 100 %",
+    "usual": "Interface at 100 %",
     "fullscreen": "Full screen",
-    "keys": "all keys",
-    "close": "close the window on top"
+    "keys": "All keys",
+    "close": "Close the window on top"
   },
   "undo": {
     "undo": "Undo",

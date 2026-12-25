@@ -60,12 +60,15 @@ Start-Process $installed -ArgumentList '--after-update', '--update-failed', 'upd
 (Save-Screen '8-update-cancelled').Dispose()
 Stop-Stfd
 Start-Process (Join-Path (Split-Path $installed) 'uninstall.exe') -ArgumentList '/S' -Wait
-[void](Wait-Until { -not (Test-Path $installed) } 30)
+Check 'setup: it can be uninstalled' (Wait-Until { -not (Test-Path $installed) } 30)
+Start-Sleep 3
+# Both installers go where the last one went, which this remembers: the MSI is to go to its own place.
+Remove-Item 'HKCU:\Software\bugragungoz\STFD' -Recurse -ErrorAction SilentlyContinue
 
 # ---- The MSI, for every account
-Start-Process msiexec -ArgumentList '/i', "`"$work\STFD_${old}_x64_en-US.msi`"", '/qn' -Wait
+Start-Process msiexec -ArgumentList '/i', "`"$work\STFD_${old}_x64_en-US.msi`"", '/qn', '/l*', "`"$work\msi.log`"" -Wait
 $installed = Join-Path $env:ProgramFiles 'STFD\stfd.exe'
-Check "msi: version $old is installed" ((Version-Of $installed) -eq $old) (Version-Of $installed)
+Check "msi: version $old is installed" ((Version-Of $installed) -eq $old) "$(Version-Of $installed) $(Select-String -Path "$work\msi.log" -Pattern 'INSTALLDIR =|status:' | ForEach-Object Line)"
 $code = Update 'msi' $Msi $installed
 Check 'msi: the update succeeds' ($code -eq 0) "exit code $code"
 Check "msi: version $new is installed" ((Version-Of $installed) -eq $new) (Version-Of $installed)
