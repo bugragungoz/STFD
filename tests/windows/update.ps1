@@ -26,7 +26,9 @@ function Update([string]$kind, [string]$file, [string]$installed) {
   # The process it waits for has ended already.
   $done = Start-Process cmd -ArgumentList '/c', 'exit' -PassThru -Wait
   $p = Start-Process "$work\STFD-update.exe" -ArgumentList '--apply-update', $kind, "`"$file`"", "`"$installed`"", $done.Id -PassThru
-  Check "${kind}: the helper ends" ($p.WaitForExit(180000)) ; return $p.ExitCode
+  Check "${kind}: the helper ends" ($p.WaitForExit(90000))
+  if (-not $p.HasExited) { [void](Save-Screen "helper-$kind"); $p.Kill(); return -1 }
+  return $p.ExitCode
 }
 
 # ---- The setup exe, for one account
@@ -34,10 +36,13 @@ Start-Process "$work\STFD_${old}_x64-setup.exe" -ArgumentList '/S' -Wait
 $installed = Join-Path $env:LOCALAPPDATA 'STFD\stfd.exe'
 Check "setup: version $old is installed" ((Version-Of $installed) -eq $old) (Version-Of $installed)
 
-# A file that is not an installer: the old version stays and is started again.
-Set-Content "$work\broken.exe" 'not a program'
-[void](Update 'setup' "$work\broken.exe" $installed)
-Check 'setup: after a failure the old version is still there' ((Version-Of $installed) -eq $old) (Version-Of $installed)
+# An installer that fails (a program that does not know the arguments): the old version stays and is
+# started again.
+Copy-Item "$env:SystemRoot\System32\where.exe" "$work\fails.exe"
+$code = Update 'setup' "$work\fails.exe" $installed
+Check 'setup: a failed installation is noticed' ($code -ne 0) "exit code $code"
+Check 'setup: the old version is still there' ((Version-Of $installed) -eq $old) (Version-Of $installed)
+Check 'setup: and runs again' (Wait-Until { (Get-Stfd).Path -contains $installed })
 
 $code = Update 'setup' $Setup $installed
 Check 'setup: the update succeeds' ($code -eq 0) "exit code $code"
